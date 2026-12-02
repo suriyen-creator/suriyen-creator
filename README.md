@@ -2,6 +2,10 @@
   <img src="https://komarev.com/ghpvc/?username=suriyen-creator&color=27c93f&style=flat-square&label=VISITOR_COUNT" alt="Visitor Count" />
 </div>
 
+<p align="left">
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=18&duration=2800&pause=1200&color=7AA2F7&vCenter=true&width=560&height=32&lines=AI+%2F+ML+%26+Robotics+Developer;YOLOv8+%C2%B7+Faster-Whisper+%C2%B7+Dobot+Magician;CachyOS+%2B+KDE+Plasma+%C2%B7+Windows+rice" alt="AI / ML &amp; Robotics Developer · YOLOv8 · Faster-Whisper · Dobot Magician" />
+</p>
+
 ```bash
 suriyen@workstation:~$ fortune -s philosophy
 ```
@@ -32,6 +36,10 @@ Personal Web: https://6e5tz.runs-on.dev
 ---
 
 ### Workstations
+
+<p align="left">
+  <img src="https://skillicons.dev/icons?i=arch,linux,windows,neovim,powershell,git,githubactions&theme=dark" alt="Arch · Linux · Windows · Neovim · PowerShell · Git · GitHub Actions" />
+</p>
 
 ```bash
 bestz@ideapad:~$ fastfetch --brief
@@ -87,6 +95,27 @@ Automation:    Rice dotfiles · GitHub Actions · Subdomain DNS (runs-on.dev)
   <img src="https://img.shields.io/badge/Dobot%20Magician-FF6F00?style=flat-square&logo=robot&logoColor=white" alt="Dobot" />
   <img src="https://img.shields.io/badge/PowerShell-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell" />
   <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" />
+</p>
+
+---
+
+### GitHub signal
+
+<p align="center">
+  <img src="https://www.gitskins.com/api/section/hero?username=suriyen-creator&theme=neon&style=aura" alt="GitSkins profile hero" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/cards/heatmap.svg" alt="Contribution heatmap" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/cards/stats.svg" alt="GitHub stats" width="49%" />
+  <img src="https://streak-stats.demolab.com?user=suriyen-creator&theme=tokyonight&background=1A1B26&border=292E42&border_radius=10&date_format=M%20j" alt="Contribution streak" width="49%" />
+</p>
+
+<p align="center">
+  <img src="./assets/cards/languages.svg" alt="Top languages" width="100%" />
 </p>
 
 ---
