@@ -2,29 +2,19 @@
   <img src="https://komarev.com/ghpvc/?username=suriyen-creator&color=27c93f&style=flat-square&label=VISITOR_COUNT" alt="Visitor Count" />
 </div>
 
-<p align="left">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=18&duration=2800&pause=1200&color=7AA2F7&vCenter=true&width=560&height=32&lines=AI+%2F+ML+%26+Robotics+Developer;YOLOv8+%C2%B7+Faster-Whisper+%C2%B7+Dobot+Magician;CachyOS+%2B+KDE+Plasma+%C2%B7+Windows+rice" alt="AI / ML &amp; Robotics Developer · YOLOv8 · Faster-Whisper · Dobot Magician" />
-</p>
-
-```bash
-suriyen@workstation:~$ fortune -s philosophy
-```
-> *"I like building things that don't stop at the screen. If software doesn't touch the physical world, it remains just an abstraction."*
-
-```bash
-suriyen@workstation:~$ fastfetch --profile
-```
-
 ```text
+suriyen@workstation:~$ fortune -s philosophy
+"I like building things that don't stop at the screen.
+ If software doesn't touch the physical world, it remains just an abstraction."
+
+suriyen@workstation:~$ fastfetch --profile
    _____ _    _ _____  _______     ________ _   _ 
   / ____| |  | |  __ \|_   _\ \   / /  ____| \ | |
  | (___ | |  | | |__) | | |  \ \_/ /| |__  |  \| |
   \___ \| |  | |  _  /  | |   \   / |  __| | . ` |
   ____) | |__| | | \ \ _| |_   | |  | |____| |\  |
  |_____/ \____/|_|  \_\_____|  |_|  |______|_| \_|
-```
 
-```yaml
 Developer:    SURIYEN (6e5tz)
 Role:         AI / Machine Learning & Robotics Developer
 Hardware:     Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK)
@@ -41,23 +31,15 @@ Personal Web: https://6e5tz.runs-on.dev
   <img src="https://skillicons.dev/icons?i=arch,linux,windows,neovim,powershell,git,githubactions&theme=dark" alt="Arch · Linux · Windows · Neovim · PowerShell · Git · GitHub Actions" />
 </p>
 
-```bash
-bestz@ideapad:~$ fastfetch --brief
-```
-
 ```text
+bestz@ideapad:~$ fastfetch --brief
 host:     IdeaPad Gaming 3 15IMH05 (Notebook / Dual Boot)
 os:       CachyOS x86_64 (Linux 6.18 LTS) / Windows 10 Home
 desktop:  KDE Plasma 6.8.2 · fish 4.9.3 · LazyVim
 hardware: Intel Core i5-10300H · NVIDIA GTX 1650 Ti Mobile · 16 GB RAM
 role:     Linux system testing, package management, mobile dev
-```
 
-```powershell
 PS C:\Users\suriy> fastfetch --brief
-```
-
-```text
 host:     A520M K V2 · DESKTOP-6T6SS8O (Primary Workstation)
 os:       Windows 10 Home (22H2) x86_64
 desktop:  Windows Rice · Antigravity IDE · Codex · Claude Code · PowerShell 5.1
@@ -78,12 +60,6 @@ role:     Model training, edge vision inference, remote compute via Parsec
 ---
 
 ### Technical proficiency
-
-```text
-Daily driver:  Python · PowerShell · fish · OpenCV · Streamlit · NumPy · Linux CLI
-Robotics & AI: Dobot Magician API · Hikrobot MVS GigE · YOLOv8 · Faster-Whisper (INT8)
-Automation:    Rice dotfiles · GitHub Actions · Subdomain DNS (runs-on.dev)
-```
 
 <p align="left">
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
@@ -133,11 +109,8 @@ Automation:    Rice dotfiles · GitHub Actions · Subdomain DNS (runs-on.dev)
 
 ### System activity
 
-```bash
-suriyen@workstation:~$ tail -n 4 /var/log/system-activity.log
-```
-
 ```text
+suriyen@workstation:~$ tail -n 4 /var/log/system-activity.log
 [2026-10-28] sys: updated CachyOS LTS kernel 6.18 on portable rig
 [2026-10-30] rice: refined HideTaskbar integration in 6e5tz_window_rice
 [2026-11-01] dns: verified runs-on.dev subdomain routing endpoints
