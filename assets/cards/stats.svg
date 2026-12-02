@@ -27,7 +27,7 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <rect class="cur" x="320" y="47" width="8" height="14" fill="#a9b1d6"/>
 <g class="row" style="animation-delay:0ms"><text class="k" x="24" y="92" fill="#7dcfff">stars</text><text class="v" x="228" y="92" text-anchor="end">2</text></g>
 <g class="row" style="animation-delay:70ms"><text class="k" x="24" y="118" fill="#7dcfff">commits (1y)</text><text class="v" x="228" y="118" text-anchor="end">123</text></g>
-<g class="row" style="animation-delay:140ms"><text class="k" x="24" y="144" fill="#7dcfff">pull requests</text><text class="v" x="228" y="144" text-anchor="end">7</text></g>
+<g class="row" style="animation-delay:140ms"><text class="k" x="24" y="144" fill="#7dcfff">pull requests</text><text class="v" x="228" y="144" text-anchor="end">3</text></g>
 <g class="row" style="animation-delay:210ms"><text class="k" x="24" y="170" fill="#7dcfff">issues</text><text class="v" x="228" y="170" text-anchor="end">1</text></g>
 <g class="row" style="animation-delay:280ms"><text class="k" x="268" y="92" fill="#bb9af7">contribs (1y)</text><text class="v" x="471" y="92" text-anchor="end">301</text></g>
 <g class="row" style="animation-delay:350ms"><text class="k" x="268" y="118" fill="#bb9af7">public repos</text><text class="v" x="471" y="118" text-anchor="end">13</text></g>

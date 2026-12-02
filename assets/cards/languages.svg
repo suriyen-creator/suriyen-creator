@@ -26,13 +26,13 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~/languages</text>
 <text class="p" x="24" y="58"><tspan fill="#9ece6a">suriyen@workstation</tspan><tspan fill="#c0caf5">:</tspan><tspan fill="#7aa2f7">~</tspan><tspan fill="#c0caf5">$ linguist --by-bytes --top 7</tspan></text>
 <rect class="cur" x="414" y="47" width="8" height="14" fill="#a9b1d6"/>
-<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="544.33" height="10" fill="#3572a5"/><rect x="568.33" y="76" width="117.98" height="10" fill="#486291"/><rect x="686.31" y="76" width="98.70" height="10" fill="#3178c6"/><rect x="785.01" y="76" width="64.09" height="10" fill="#7355dd"/><rect x="849.10" y="76" width="30.87" height="10" fill="#f1e05a"/><rect x="879.97" y="76" width="29.84" height="10" fill="#e34c26"/><rect x="909.81" y="76" width="29.30" height="10" fill="#764faa"/><rect x="939.11" y="76" width="36.89" height="10" fill="#565f89"/></g>
-<circle cx="29" cy="114" r="5" fill="#3572a5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">57.2%</text>
-<circle cx="267" cy="114" r="5" fill="#486291"/><text class="n" x="280" y="118">PowerShell</text><text class="pc" x="476" y="118" text-anchor="end">12.4%</text>
-<circle cx="505" cy="114" r="5" fill="#3178c6"/><text class="n" x="518" y="118">TypeScript</text><text class="pc" x="714" y="118" text-anchor="end">10.4%</text>
+<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="547.02" height="10" fill="#3572a5"/><rect x="571.02" y="76" width="117.20" height="10" fill="#486291"/><rect x="688.22" y="76" width="98.05" height="10" fill="#3178c6"/><rect x="786.27" y="76" width="63.67" height="10" fill="#7355dd"/><rect x="849.94" y="76" width="30.66" height="10" fill="#f1e05a"/><rect x="880.60" y="76" width="29.64" height="10" fill="#e34c26"/><rect x="910.24" y="76" width="29.11" height="10" fill="#764faa"/><rect x="939.35" y="76" width="36.65" height="10" fill="#565f89"/></g>
+<circle cx="29" cy="114" r="5" fill="#3572a5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">57.5%</text>
+<circle cx="267" cy="114" r="5" fill="#486291"/><text class="n" x="280" y="118">PowerShell</text><text class="pc" x="476" y="118" text-anchor="end">12.3%</text>
+<circle cx="505" cy="114" r="5" fill="#3178c6"/><text class="n" x="518" y="118">TypeScript</text><text class="pc" x="714" y="118" text-anchor="end">10.3%</text>
 <circle cx="743" cy="114" r="5" fill="#7355dd"/><text class="n" x="756" y="118">C#</text><text class="pc" x="952" y="118" text-anchor="end">6.7%</text>
 <circle cx="29" cy="142" r="5" fill="#f1e05a"/><text class="n" x="42" y="146">JavaScript</text><text class="pc" x="238" y="146" text-anchor="end">3.2%</text>
 <circle cx="267" cy="142" r="5" fill="#e34c26"/><text class="n" x="280" y="146">HTML</text><text class="pc" x="476" y="146" text-anchor="end">3.1%</text>
 <circle cx="505" cy="142" r="5" fill="#764faa"/><text class="n" x="518" y="146">CSS</text><text class="pc" x="714" y="146" text-anchor="end">3.1%</text>
-<circle cx="743" cy="142" r="5" fill="#565f89"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">3.9%</text>
+<circle cx="743" cy="142" r="5" fill="#565f89"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">3.8%</text>
 </svg>
