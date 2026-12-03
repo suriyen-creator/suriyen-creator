@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="196" viewBox="0 0 1000 196" role="img" aria-label="Projects by suriyen-creator">
+<title>Projects by suriyen-creator</title>
+<style>
+text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
+.tb { font-size: 12px; fill: #565f89; }
+.p { font-size: 13px; fill: #c0caf5; }
+.cur { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.pm, .dt { font-size: 13px; fill: #565f89; }
+.st { font-size: 13px; fill: #e0af68; }
+.nm { font-size: 14px; font-weight: 700; fill: #7aa2f7; }
+.l { font-size: 13px; fill: #a9b1d6; }
+.ds { font-size: 13px; fill: #565f89; }
+.row { animation: fade .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<clipPath id="win"><rect width="1000" height="196" rx="10"/></clipPath>
+<g clip-path="url(#win)">
+<rect width="1000" height="196" fill="#1a1b26"/>
+<rect width="1000" height="30" fill="#16161e"/>
+<rect y="30" width="1000" height="1" fill="#292e42"/>
+</g>
+<rect x="0.5" y="0.5" width="999" height="195" rx="9.5" fill="none" stroke="#292e42"/>
+<circle cx="18" cy="15" r="5" fill="#f7768e"/>
+<circle cx="35" cy="15" r="5" fill="#e0af68"/>
+<circle cx="52" cy="15" r="5" fill="#9ece6a"/>
+<text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~/projects</text>
+<text class="p" x="24" y="58"><tspan fill="#9ece6a">suriyen@workstation</tspan><tspan fill="#c0caf5">:</tspan><tspan fill="#7aa2f7">~</tspan><tspan fill="#c0caf5">$ ls -lt ~/projects</tspan></text>
+<rect class="cur" x="336" y="47" width="8" height="14" fill="#a9b1d6"/>
+<g class="row" style="animation-delay:0ms"><text class="pm" x="24" y="92">drwxr-xr-x</text><text class="st" x="128" y="92">★ 1</text><text class="dt" x="186" y="92">Nov 11</text><text class="nm" x="256" y="92">glass-defect-sorting-system</text><circle cx="575" cy="88" r="4" fill="#3572A5"/><text class="l" x="586" y="92">Python</text></g>
+<g class="row" style="animation-delay:80ms"><text class="pm" x="24" y="118">drwxr-xr-x</text><text class="st" x="128" y="118">★ 0</text><text class="dt" x="186" y="118">Nov 11</text><text class="nm" x="256" y="118">ai-profiler</text><circle cx="575" cy="114" r="4" fill="#3572A5"/><text class="l" x="586" y="118">Python</text></g>
+<g class="row" style="animation-delay:160ms"><text class="pm" x="24" y="144">drwxr-xr-x</text><text class="st" x="128" y="144">★ 0</text><text class="dt" x="186" y="144">Nov 11</text><text class="nm" x="256" y="144">aqua_mind</text><circle cx="575" cy="140" r="4" fill="#3572A5"/><text class="l" x="586" y="144">Python</text></g>
+<g class="row" style="animation-delay:240ms"><text class="pm" x="24" y="170">drwxr-xr-x</text><text class="st" x="128" y="170">★ 0</text><text class="dt" x="186" y="170">Oct 30</text><text class="nm" x="256" y="170">VisionMate</text><circle cx="575" cy="166" r="4" fill="#3572A5"/><text class="l" x="586" y="170">Python</text></g>
+</svg>
