@@ -57,16 +57,11 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 ### Technical proficiency
 
-<p align="left">
-  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python" />
-  <img src="https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white" alt="OpenCV" />
-  <img src="https://img.shields.io/badge/YOLOv8-00FFFF?style=flat-square&logo=ultralytics&logoColor=black" alt="YOLOv8" />
-  <img src="https://img.shields.io/badge/Faster--Whisper-00A67E?style=flat-square&logo=openai&logoColor=white" alt="Faster-Whisper" />
-  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit" />
-  <img src="https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white" alt="NumPy" />
-  <img src="https://img.shields.io/badge/Dobot%20Magician-FF6F00?style=flat-square&logo=robot&logoColor=white" alt="Dobot" />
-  <img src="https://img.shields.io/badge/PowerShell-5391FE?style=flat-square&logo=powershell&logoColor=white" alt="PowerShell" />
-  <img src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux" />
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/toolbox-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/toolbox.svg" alt="Toolbox: YOLOv8, Faster-Whisper, OpenCV, Dobot Magician, Python, Streamlit, NumPy, PowerShell, Linux" width="100%" />
+  </picture>
 </p>
 
 ---
@@ -74,20 +69,48 @@ role:     Model training, edge vision inference, remote compute via Parsec
 ### GitHub signal
 
 <p align="center">
-  <img src="./assets/cards/profile.svg" alt="GitHub profile" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/profile-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/profile.svg" alt="GitHub profile" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
-  <img src="./assets/cards/heatmap.svg" alt="Contribution heatmap" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap.svg" alt="Contribution heatmap" width="100%" />
+  </picture>
 </p>
 
 <p align="center">
-  <img src="./assets/cards/stats.svg" alt="GitHub stats" width="49%" />
-  <img src="./assets/cards/streak.svg" alt="Contribution streak" width="49%" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/stats-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/stats.svg" alt="GitHub stats" width="49%" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/streak-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/streak.svg" alt="Contribution streak" width="49%" />
+  </picture>
 </p>
 
 <p align="center">
-  <img src="./assets/cards/languages.svg" alt="Top languages" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages.svg" alt="Top languages" width="100%" />
+  </picture>
+</p>
+
+---
+
+### Projects
+
+<p align="center">
+  <a href="https://github.com/suriyen-creator?tab=repositories">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/projects-light.svg" />
+      <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/projects.svg" alt="Pinned projects" width="100%" />
+    </picture>
+  </a>
 </p>
 
 ---
@@ -105,13 +128,12 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 ### System activity
 
-```text
-suriyen@workstation:~$ tail -n 4 /var/log/system-activity.log
-[2026-10-28] sys: updated CachyOS LTS kernel 6.18 on portable rig
-[2026-10-30] rice: refined HideTaskbar integration in 6e5tz_window_rice
-[2026-11-01] dns: verified runs-on.dev subdomain routing endpoints
-[2026-11-02] sync: streamlined dual-environment workflow across Linux and Windows
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/activity-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/activity.svg" alt="Recent public GitHub activity" width="100%" />
+  </picture>
+</p>
 
 ---
 

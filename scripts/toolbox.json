@@ -1,0 +1,5 @@
+{
+  "perception": ["YOLOv8", "Faster-Whisper", "OpenCV"],
+  "robotics": ["Dobot Magician"],
+  "stack": ["Python", "Streamlit", "NumPy", "PowerShell", "Linux"]
+}

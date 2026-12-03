@@ -7,7 +7,8 @@ on:
   push:
     branches: [main]
     paths:
-      - scripts/generate_cards.py
+      - scripts/**
+      - tests/**
       - .github/workflows/profile-cards.yml
 
 permissions:
@@ -22,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
+      - name: Test generator
+        run: python3 -m unittest discover -s tests
 
       - name: Render cards
         run: python3 scripts/generate_cards.py --user "${{ github.repository_owner }}" --out assets/cards
