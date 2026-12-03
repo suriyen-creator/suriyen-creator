@@ -27,10 +27,6 @@ Personal Web: https://6e5tz.runs-on.dev
 
 ### Workstations
 
-<p align="left">
-  <img src="https://skillicons.dev/icons?i=arch,linux,windows,neovim,powershell,git,githubactions&theme=dark" alt="Arch · Linux · Windows · Neovim · PowerShell · Git · GitHub Actions" />
-</p>
-
 ```text
 bestz@ideapad:~$ fastfetch --brief
 host:     IdeaPad Gaming 3 15IMH05 (Notebook / Dual Boot)
@@ -78,7 +74,7 @@ role:     Model training, edge vision inference, remote compute via Parsec
 ### GitHub signal
 
 <p align="center">
-  <img src="https://www.gitskins.com/api/section/hero?username=suriyen-creator&theme=neon&style=aura" alt="GitSkins profile hero" width="100%" />
+  <img src="./assets/cards/profile.svg" alt="GitHub profile" width="100%" />
 </p>
 
 <p align="center">
@@ -87,7 +83,7 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 <p align="center">
   <img src="./assets/cards/stats.svg" alt="GitHub stats" width="49%" />
-  <img src="https://streak-stats.demolab.com?user=suriyen-creator&theme=tokyonight&background=1A1B26&border=292E42&border_radius=10&date_format=M%20j" alt="Contribution streak" width="49%" />
+  <img src="./assets/cards/streak.svg" alt="Contribution streak" width="49%" />
 </p>
 
 <p align="center">

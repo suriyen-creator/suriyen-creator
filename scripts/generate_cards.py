@@ -2,7 +2,9 @@
 """Render TokyoNight terminal-style GitHub profile cards as static SVGs.
 
 Cards written to the output directory:
+  profile.svg    avatar, name, bio and top languages
   stats.svg      key numbers in a fastfetch-like layout
+  streak.svg     all-time total plus current and longest daily streak
   heatmap.svg    contribution calendar for the last year
   languages.svg  language share across public, non-fork repositories
 
@@ -15,12 +17,13 @@ the Actions-provided token is enough for public data.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import sys
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
 
@@ -55,6 +58,11 @@ QUERY = """
 query($login: String!, $cursor: String) {
   user(login: $login) {
     login
+    name
+    bio
+    websiteUrl
+    location
+    avatarUrl(size: 160)
     createdAt
     followers { totalCount }
     pullRequests { totalCount }
@@ -84,8 +92,8 @@ query($login: String!, $cursor: String) {
 """
 
 
-def graphql(token: str, variables: dict) -> dict:
-    body = json.dumps({"query": QUERY, "variables": variables}).encode()
+def graphql(token: str, variables: dict, query: str = QUERY) -> dict:
+    body = json.dumps({"query": query, "variables": variables}).encode()
     req = urllib.request.Request(
         API,
         data=body,
@@ -116,7 +124,47 @@ def fetch(login: str, token: str) -> dict:
         repos = page["repositories"]
         nodes.extend(repos["nodes"])
     user["repositories"]["nodes"] = nodes
+    user["allDays"] = all_time_days(login, token, user["createdAt"])
+    user["avatarData"] = avatar_data_uri(user["avatarUrl"])
     return user
+
+
+def all_time_days(login: str, token: str, created_at: str) -> dict[date, int]:
+    """Daily contribution counts since the account was created (one calendar per year)."""
+    created = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    now = datetime.now(timezone.utc)
+    stamp = "%Y-%m-%dT%H:%M:%SZ"
+    parts = []
+    for year in range(created.year, now.year + 1):
+        start = max(datetime(year, 1, 1, tzinfo=timezone.utc), created)
+        end = min(datetime(year, 12, 31, 23, 59, 59, tzinfo=timezone.utc), now)
+        parts.append(
+            f'y{year}: contributionsCollection(from: "{start.strftime(stamp)}", to: "{end.strftime(stamp)}") '
+            "{ contributionCalendar { weeks { contributionDays { date contributionCount } } } }"
+        )
+    query = "query($login: String!) { user(login: $login) { " + " ".join(parts) + " } }"
+    years = graphql(token, {"login": login}, query)
+    days: dict[date, int] = {}
+    for collection in years.values():
+        for week in collection["contributionCalendar"]["weeks"]:
+            for day in week["contributionDays"]:
+                days[date.fromisoformat(day["date"])] = day["contributionCount"]
+    return days
+
+
+def avatar_data_uri(url: str) -> str | None:
+    """Embed the avatar: images inside an SVG shown via <img> cannot load external URLs."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "profile-cards-generator"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            mime = resp.headers.get_content_type()
+            data = resp.read()
+    except urllib.error.URLError as err:
+        print(f"warning: avatar not embedded ({err})", file=sys.stderr)
+        return None
+    if not mime.startswith("image/"):
+        return None
+    return f"data:{mime};base64,{base64.b64encode(data).decode()}"
 
 
 # ---------------------------------------------------------------- drawing
@@ -286,14 +334,137 @@ def readable(color: str, min_luminance: float = 0.12) -> str:
     return "#{:02x}{:02x}{:02x}".format(*rgb)
 
 
-def languages_card(user: dict, top: int = 7) -> str:
+def language_totals(user: dict) -> list:
+    """[(name, [bytes, color]), ...] across public non-fork repos, largest first."""
     totals: dict[str, list] = {}
     for repo in user["repositories"]["nodes"]:
         for edge in repo["languages"]["edges"]:
             name = edge["node"]["name"]
             entry = totals.setdefault(name, [0, readable(edge["node"]["color"] or COMMENT)])
             entry[0] += edge["size"]
-    ranked = sorted(totals.items(), key=lambda kv: kv[1][0], reverse=True)
+    return sorted(totals.items(), key=lambda kv: kv[1][0], reverse=True)
+
+
+def profile_card(user: dict) -> str:
+    width, height = 1000, 196
+    cx, cy, r = 76, 130, 40
+    if user.get("avatarData"):
+        avatar = (
+            f'<clipPath id="av"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
+            f'<image href="{user["avatarData"]}" x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" clip-path="url(#av)"/>'
+        )
+    else:
+        avatar = (
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{BG_DARK}"/>'
+            f'<text x="{cx}" y="{cy + 10}" text-anchor="middle" font-size="28" fill="{BLUE}">{escape(user["login"][0].upper())}</text>'
+        )
+    avatar += f'<circle class="ring" cx="{cx}" cy="{cy}" r="{r + 3}" fill="none" stroke="{BLUE}" stroke-width="2"/>'
+
+    name = user.get("name") or user["login"]
+    bio = (user.get("bio") or "").strip().replace("\n", " ")
+    if len(bio) > 64:
+        bio = bio[:63] + "…"
+    second = f'<tspan fill="{BLUE}">@{escape(user["login"])}</tspan>'
+    if bio:
+        # Non-breaking spaces: SVG collapses ordinary leading whitespace in a tspan.
+        second += f'<tspan fill="{COMMENT}">&#160;&#160;·&#160;&#160;{escape(bio)}</tspan>'
+
+    chips, x = [], 140
+    for lang, (_, color) in language_totals(user)[:4]:
+        w = round(30 + len(lang) * 7.4)
+        chips.append(
+            f'<g class="chip"><rect x="{x}" y="150" width="{w}" height="24" rx="12" fill="{BG_DARK}" stroke="{LINE}"/>'
+            f'<circle cx="{x + 14}" cy="162" r="4" fill="{color}"/>'
+            f'<text class="c" x="{x + 24}" y="166">{escape(lang)}</text></g>'
+        )
+        x += w + 10
+
+    side = []
+    if user.get("websiteUrl"):
+        site = user["websiteUrl"].split("://", 1)[-1].rstrip("/")
+        side.append(f'<text class="sd" x="976" y="114" text-anchor="end" fill="{CYAN}">{escape(site)}</text>')
+    if user.get("location"):
+        side.append(f'<text class="sd" x="976" y="140" text-anchor="end" fill="{COMMENT}">{escape(user["location"])}</text>')
+
+    body = "\n".join(
+        [
+            prompt(24, 58, "whoami --verbose"),
+            avatar,
+            f'<text class="nm" x="140" y="116">{escape(name)}</text>',
+            f'<text class="sub" x="140" y="140">{second}</text>',
+            *chips,
+            *side,
+        ]
+    )
+    css = (
+        f".nm {{ font-size: 30px; font-weight: 800; fill: {FG}; }}\n.sub, .sd {{ font-size: 13px; }}\n"
+        f".c {{ font-size: 12px; fill: {FG_DIM}; }}\n"
+        ".chip { animation: fade .5s ease-out both; }\n"
+        ".ring { animation: pulse 3.2s ease-in-out infinite; }\n"
+        "@keyframes pulse { 50% { stroke-opacity: .35; } }"
+    )
+    return window(width, height, f"{PROMPT_HOST}: ~", f"GitHub profile of {user['login']}", body, css)
+
+
+def streak_card(user: dict, today: date) -> str:
+    days = user["allDays"]
+    active = sorted(d for d, n in days.items() if n > 0)
+    total = sum(days.values())
+
+    longest, long_range, run, run_start = 0, None, 0, None
+    for d in sorted(days):
+        if days[d] > 0:
+            run_start = d if run == 0 else run_start
+            run += 1
+            if run > longest:
+                longest, long_range = run, (run_start, d)
+        else:
+            run = 0
+
+    # Today does not break the streak until it is over.
+    end = today if days.get(today, 0) > 0 else today - timedelta(days=1)
+    current, start = 0, end
+    while days.get(start, 0) > 0:
+        current += 1
+        start -= timedelta(days=1)
+    start += timedelta(days=1)
+
+    def fmt(day: date) -> str:
+        return day.strftime("%b %d")
+
+    columns = [
+        (total, "contributions", BLUE, f"{active[0].strftime('%b %d %Y')} - now" if active else "no activity yet"),
+        (
+            current,
+            "current streak",
+            MAGENTA,
+            f"{fmt(start)} - {fmt(end)}" if current else (f"last: {fmt(active[-1])}" if active else "-"),
+        ),
+        (longest, "longest streak", CYAN, f"{fmt(long_range[0])} - {fmt(long_range[1])}" if long_range else "-"),
+    ]
+    parts = []
+    for i, (value, label, color, sub) in enumerate(columns):
+        x = 90 + i * 158
+        parts.append(
+            f'<g class="col" style="animation-delay:{i * 120}ms">'
+            f'<text class="big" x="{x}" y="120" text-anchor="middle" fill="{color}">{value}</text>'
+            f'<text class="lb" x="{x}" y="146" text-anchor="middle" fill="{color}">{label}</text>'
+            f'<text class="dt" x="{x}" y="170" text-anchor="middle">{escape(sub)}</text></g>'
+        )
+    dividers = "".join(
+        f'<rect x="{x}" y="82" width="1" height="96" fill="{LINE}"/>' for x in (169, 327)
+    )
+    body = "\n".join([prompt(24, 58, "streak --all-time"), dividers, *parts])
+    css = (
+        ".big { font-size: 32px; font-weight: 800; }\n.lb { font-size: 12px; }\n"
+        f".dt {{ font-size: 11px; fill: {COMMENT}; }}\n"
+        ".col { animation: fade .5s ease-out both; }"
+    )
+    return window(495, 195, f"{PROMPT_HOST}: ~/streak", f"Contribution streaks for {user['login']}", body, css)
+
+
+def languages_card(user: dict, top: int = 7) -> str:
+    ranked = language_totals(user)
     grand = sum(size for _, (size, _) in ranked)
     shown = ranked[:top]
     rest = sum(size for _, (size, _) in ranked[top:])
@@ -347,7 +518,9 @@ def main() -> None:
     today = datetime.now(timezone.utc).date()
     args.out.mkdir(parents=True, exist_ok=True)
     cards = {
+        "profile.svg": profile_card(user),
         "stats.svg": stats_card(user, today),
+        "streak.svg": streak_card(user, today),
         "heatmap.svg": heatmap_card(user),
         "languages.svg": languages_card(user),
     }
