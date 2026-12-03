@@ -171,6 +171,10 @@ class RenderTests(unittest.TestCase):
         self.assertIn("Octo &lt;Cat&gt; &amp; Co", svg)
         self.assertIn("builds robots that see", svg)
 
+    def test_projects_card_shows_description_line(self):
+        svg = gc.projects_card(fixture_user(), gc.NIGHT)
+        self.assertIn("# Dobot control with YOLO", svg)
+
     def test_activity_card_skipped_when_events_unavailable(self):
         user = fixture_user()
         user["events"] = None

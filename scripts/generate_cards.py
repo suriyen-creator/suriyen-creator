@@ -636,9 +636,11 @@ def languages_card(user: dict, t: Theme, top: int = 7) -> str:
 
 def projects_card(user: dict, t: Theme) -> str:
     projects = pick_projects(user)
+    # A description gets its own `# comment` line under the repo, so rows grow when any repo has one.
+    step = 46 if any(r.get("description") for r in projects) else 26
     rows = []
     for i, repo in enumerate(projects):
-        y = 92 + i * 26
+        y = 92 + i * step
         lang = repo.get("primaryLanguage") or {}
         pushed = _fmt(date.fromisoformat(repo["pushedAt"][:10])) if repo.get("pushedAt") else "-"
         lang_svg = ""
@@ -647,8 +649,8 @@ def projects_card(user: dict, t: Theme) -> str:
                 f'<circle cx="{575}" cy="{y - 4}" r="4" fill="{readable(lang.get("color") or t.comment, t)}"/>'
                 f'<text class="l" x="586" y="{y}">{escape(lang["name"])}</text>'
             )
-        desc = _short(repo.get("description") or "", 33)
-        desc_svg = f'<text class="ds" x="716" y="{y}">{escape(desc)}</text>' if desc else ""
+        desc = _short(repo.get("description") or "", 90)
+        desc_svg = f'<text class="ds" x="256" y="{y + 19}"># {escape(desc)}</text>' if desc else ""
         rows.append(
             f'<g class="row" style="animation-delay:{i * 80}ms">'
             f'<text class="pm" x="24" y="{y}">drwxr-xr-x</text>'
@@ -659,7 +661,7 @@ def projects_card(user: dict, t: Theme) -> str:
         )
     if not rows:
         rows.append(f'<text class="ds" x="24" y="92">no public repositories yet</text>')
-    height = 92 + max(len(projects), 1) * 26
+    height = 92 + max(len(projects), 1) * step - (step - 26) // 2
     body = "\n".join([prompt(t, 24, 58, "ls -lt ~/projects"), *rows])
     css = (
         f".pm, .dt {{ font-size: 13px; fill: {t.comment}; }}\n.st {{ font-size: 13px; fill: {t.yellow}; }}\n"
