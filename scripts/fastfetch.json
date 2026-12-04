@@ -1,0 +1,46 @@
+{
+  "fortune_command": "fortune -s philosophy",
+  "fortune": [
+    "\"I like building things that don't stop at the screen.",
+    " If software doesn't touch the physical world, it remains just an abstraction.\""
+  ],
+  "command": "fastfetch --profile",
+  "ascii": [
+    "   _____ _    _ _____  _______     ________ _   _",
+    "  / ____| |  | |  __ \\|_   _\\ \\   / /  ____| \\ | |",
+    " | (___ | |  | | |__) | | |  \\ \\_/ /| |__  |  \\| |",
+    "  \\___ \\| |  | |  _  /  | |   \\   / |  __| | . ` |",
+    "  ____) | |__| | | \\ \\ _| |_   | |  | |____| |\\  |",
+    " |_____/ \\____/|_|  \\_\\_____|  |_|  |______|_| \\_|"
+  ],
+  "fields": [
+    [
+      "Developer",
+      "SURIYEN (6e5tz)"
+    ],
+    [
+      "Role",
+      "AI / Machine Learning & Robotics Developer"
+    ],
+    [
+      "Hardware",
+      "Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK)"
+    ],
+    [
+      "Perception",
+      "YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV · Scikit-Learn · Gemini API"
+    ],
+    [
+      "Stack",
+      "Python · PowerShell · Linux · Streamlit · NumPy"
+    ],
+    [
+      "Uptime",
+      "{uptime} on GitHub · {repos} public repos"
+    ],
+    [
+      "Web",
+      "6e5tz.runs-on.dev"
+    ]
+  ]
+}

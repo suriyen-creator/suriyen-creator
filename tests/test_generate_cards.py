@@ -6,7 +6,7 @@ Run: python3 -m unittest discover -s tests
 import sys
 import unittest
 import xml.etree.ElementTree as ET
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -14,6 +14,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import generate_cards as gc  # noqa: E402
 
 TODAY = date(2026, 12, 3)
+SVG_NS = "{http://www.w3.org/2000/svg}"
+PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+
+
+def utc(text: str) -> datetime:
+    return datetime.fromisoformat(text).replace(tzinfo=timezone.utc)
+
+
+def commit(repo: str, at: str, msg: str, sha: str = "abc1234") -> dict:
+    return {"repo": repo, "at": utc(at), "msg": msg, "sha": sha}
+
+
+def config() -> dict:
+    return gc.load_config(Path(gc.__file__).parent)
 
 
 def calendar_weeks(start: date, counts: list) -> list:
@@ -49,7 +63,7 @@ def fixture_user() -> dict:
         "bio": "builds robots\nthat see",
         "websiteUrl": "https://example.dev/",
         "location": None,
-        "avatarData": None,
+        "avatarData": PIXEL,
         "createdAt": "2025-09-14T08:00:00Z",
         "followers": {"totalCount": 3},
         "pullRequests": {"totalCount": 2},
@@ -68,6 +82,12 @@ def fixture_user() -> dict:
             "contributionCalendar": {"totalContributions": sum(counts), "weeks": calendar_weeks(start, counts)},
         },
         "allDays": {start + timedelta(days=i): c for i, c in enumerate(counts)},
+        "commits": [
+            commit("robot-arm", "2026-12-02T18:30:00", "feat(arm): add <gripper> & suction", "1111111"),
+            commit("octo", "2026-12-02T10:00:00", "docs: profile", "2222222"),
+            commit("robot-arm", "2026-11-30T16:10:00", "fix: home position drift", "3333333"),
+            commit("dotfiles", "2026-11-29T02:00:00", "tweak fish prompt", "4444444"),
+        ],
         "events": [
             {"type": "PushEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-29T10:00:00Z", "payload": {}},
             {"type": "PushEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-29T09:00:00Z", "payload": {}},
@@ -152,19 +172,76 @@ class HelperTests(unittest.TestCase):
         self.assertEqual([r["name"] for r in gc.pick_projects(user)], ["dotfiles"])
 
 
+class CommitTests(unittest.TestCase):
+    def test_punchcard_uses_local_time(self):
+        # 18:30 UTC on Wednesday Dec 2 is 01:30 on Thursday in Thailand (UTC+7).
+        grid = gc.commit_punchcard([commit("r", "2026-12-02T18:30:00", "x")])
+        self.assertEqual(grid[4][1], 1)
+        self.assertEqual(sum(map(sum, grid)), 1)
+
+    def test_chronotype_picks_busiest_band_across_midnight(self):
+        commits = [commit("r", f"2026-12-0{d}T{h}:00:00", "x") for d in (1, 2) for h in ("17", "18")]  # 00-01 local
+        commits.append(commit("r", "2026-12-03T03:00:00", "x"))  # 10:00 local
+        label, pct, start, end = gc.chronotype(gc.commit_punchcard(commits))
+        self.assertEqual((label, pct, start, end), ("night owl", 80, 23, 5))
+        self.assertIsNone(gc.chronotype([[0] * 24 for _ in range(7)]))
+
+    def test_recent_commits_skips_profile_repo_and_limits(self):
+        picked = gc.recent_commits(fixture_user()["commits"], "octo", limit=2)
+        self.assertEqual([c["sha"] for c in picked], ["1111111", "3333333"])
+
+    def test_commit_type(self):
+        self.assertEqual(gc.commit_type("feat(arm)!: drop python 3.8"), "feat")
+        self.assertEqual(gc.commit_type("Fix: typo"), "fix")
+        self.assertIsNone(gc.commit_type("update readme: wording"))
+        self.assertIsNone(gc.commit_type("Kiro: tasks 1-4"))
+
+    def test_detection_summary_and_wrap(self):
+        dets = [{"label": "face"}, {"label": "hand"}, {"label": "hand"}]
+        self.assertEqual(gc.detection_summary(dets), "1 face, 2 hands")
+        self.assertEqual(gc.wrap_list("aa · bb · cc", 7), ["aa · bb", "cc"])
+        self.assertEqual(gc.wrap_list("a-very-long-item", 4), ["a-very-long-item"])
+
+
 class RenderTests(unittest.TestCase):
     def test_every_card_is_valid_svg_in_both_themes(self):
         user = fixture_user()
-        toolbox = gc.load_toolbox(Path(gc.__file__).with_name("toolbox.json"))
         for theme in gc.THEMES:
-            cards = gc.render_all(user, toolbox, theme, TODAY)
-            self.assertEqual(len(cards), 8)
+            cards = gc.render_all(user, config(), theme, TODAY)
+            self.assertEqual(len(cards), 12)
             for name, svg in cards.items():
                 with self.subTest(card=name):
                     root = ET.fromstring(svg)
                     self.assertTrue(root.tag.endswith("svg"))
                     self.assertTrue(name.endswith(f"{theme.suffix}.svg"))
                     self.assertIn(theme.bg, svg)
+
+    def test_every_card_has_title_and_desc(self):
+        for name, svg in gc.render_all(fixture_user(), config(), gc.NIGHT, TODAY).items():
+            with self.subTest(card=name):
+                root = ET.fromstring(svg)
+                self.assertEqual(root.get("aria-labelledby"), "card-title card-desc")
+                self.assertTrue(root.findtext(f"{SVG_NS}title").strip())
+                self.assertTrue(root.findtext(f"{SVG_NS}desc").strip())
+
+    def test_cards_skipped_without_data(self):
+        user = fixture_user()
+        user["commits"], user["avatarData"] = None, None
+        cards = gc.render_all(user, {"toolbox": {"stack": ["Python"]}}, gc.NIGHT, TODAY)
+        for skipped in ("clock.svg", "commits.svg", "detect.svg", "fastfetch.svg"):
+            self.assertNotIn(skipped, cards)
+
+    def test_commits_card_escapes_and_colors_types(self):
+        svg = gc.commits_card(fixture_user(), gc.NIGHT)
+        self.assertIn("add &lt;gripper&gt; &amp; suction", svg)
+        self.assertIn(f'<tspan dx="8" fill="{gc.NIGHT.green}">feat(arm):</tspan>', svg)
+        self.assertNotIn("docs: profile", svg)  # profile repo is left out
+
+    def test_fastfetch_card_fills_placeholders(self):
+        cfg = {"fortune": ["hi"], "ascii": ["/\\"], "fields": [["Uptime", "{uptime} · {repos} repos"]]}
+        svg = gc.fastfetch_card(fixture_user(), cfg, gc.DAY, TODAY)
+        self.assertIn("1y 2mo · 3 repos", svg)
+        self.assertNotIn("{uptime}", svg)
 
     def test_user_text_is_escaped(self):
         svg = gc.profile_card(fixture_user(), gc.NIGHT)
@@ -178,7 +255,7 @@ class RenderTests(unittest.TestCase):
     def test_activity_card_skipped_when_events_unavailable(self):
         user = fixture_user()
         user["events"] = None
-        cards = gc.render_all(user, {"stack": ["Python"]}, gc.NIGHT, TODAY)
+        cards = gc.render_all(user, {"toolbox": {"stack": ["Python"]}}, gc.NIGHT, TODAY)
         self.assertNotIn("activity.svg", cards)
 
 

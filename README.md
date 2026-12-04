@@ -2,26 +2,19 @@
   <img src="https://komarev.com/ghpvc/?username=suriyen-creator&color=27c93f&style=flat-square&label=VISITOR_COUNT" alt="Visitor Count" />
 </div>
 
-```text
-suriyen@workstation:~$ fortune -s philosophy
-"I like building things that don't stop at the screen.
- If software doesn't touch the physical world, it remains just an abstraction."
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/fastfetch-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/fastfetch.svg" alt="fastfetch: SURIYEN (6e5tz), AI / Machine Learning & Robotics Developer. Dobot Magician, Hikrobot camera, YOLOv8, Faster-Whisper, OpenCV, Python" width="100%" />
+  </picture>
+</p>
 
-suriyen@workstation:~$ fastfetch --profile
-   _____ _    _ _____  _______     ________ _   _ 
-  / ____| |  | |  __ \|_   _\ \   / /  ____| \ | |
- | (___ | |  | | |__) | | |  \ \_/ /| |__  |  \| |
-  \___ \| |  | |  _  /  | |   \   / |  __| | . ` |
-  ____) | |__| | | \ \ _| |_   | |  | |____| |\  |
- |_____/ \____/|_|  \_\_____|  |_|  |______|_| \_|
-
-Developer:    SURIYEN (6e5tz)
-Role:         AI / Machine Learning & Robotics Developer
-Hardware:     Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK)
-Perception:   YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV · Scikit-Learn · Gemini API
-Stack:        Python · PowerShell · Linux · Streamlit · NumPy
-Personal Web: https://6e5tz.runs-on.dev
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/detect-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/detect.svg" alt="YOLOv8 detection boxes drawn over my avatar" width="100%" />
+  </picture>
+</p>
 
 ---
 
@@ -97,6 +90,24 @@ role:     Model training, edge vision inference, remote compute via Parsec
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages-light.svg" />
     <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages.svg" alt="Top languages" width="100%" />
+  </picture>
+</p>
+
+---
+
+### Commit rhythm
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock.svg" alt="Commit punchcard: commits by weekday and hour (UTC+7)" width="100%" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/commits-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/commits.svg" alt="Latest commits across public repositories" width="100%" />
   </picture>
 </p>
 

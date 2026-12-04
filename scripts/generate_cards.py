@@ -12,6 +12,10 @@ Every card is written twice: NAME.svg (TokyoNight Night) and NAME-light.svg
   projects   pinned repositories (or the most recently pushed ones)
   activity   recent public GitHub events as a log
   toolbox    tools listed in scripts/toolbox.json
+  fastfetch  fortune + fastfetch-style intro from scripts/fastfetch.json
+  detect     YOLO-style detection boxes over the avatar (scripts/detections.json)
+  clock      commit punchcard: weekday x hour of the user's own commits
+  commits    latest commit messages across public repositories
 
 Standard library only. Needs a token in GITHUB_TOKEN or GH_TOKEN;
 the Actions-provided token is enough for public data.
@@ -29,6 +33,7 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
@@ -36,6 +41,9 @@ from pathlib import Path
 API = "https://api.github.com"
 FONT = "'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace"
 PROMPT_HOST = "suriyen@workstation"
+# Commit times are shown in the owner's local time (Thailand, UTC+7, no DST).
+TIMEZONE = timezone(timedelta(hours=7), "ICT")
+WEEKDAYS = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 LEVEL_KEYS = ("NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE")
 
 
@@ -83,12 +91,13 @@ THEMES = (NIGHT, DAY)
 QUERY = """
 query($login: String!, $cursor: String) {
   user(login: $login) {
+    id
     login
     name
     bio
     websiteUrl
     location
-    avatarUrl(size: 160)
+    avatarUrl(size: 320)
     createdAt
     followers { totalCount }
     pullRequests { totalCount }
@@ -126,6 +135,29 @@ query($login: String!, $cursor: String) {
 }
 """
 
+# The owner's own commits (author filter drops bot commits) on recently pushed public repos.
+COMMITS_QUERY = """
+query($login: String!, $id: ID!, $since: GitTimestamp!) {
+  user(login: $login) {
+    repositories(first: 10, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false,
+                 orderBy: {field: PUSHED_AT, direction: DESC}) {
+      nodes {
+        name
+        defaultBranchRef {
+          target {
+            ... on Commit {
+              history(first: 100, since: $since, author: {id: $id}) {
+                nodes { committedDate messageHeadline abbreviatedOid }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+"""
+
 # ---------------------------------------------------------------- fetching
 
 
@@ -144,16 +176,26 @@ def _request(url: str, token: str, body: bytes | None = None) -> object:
         return json.load(resp)
 
 
-def graphql(token: str, variables: dict, query: str = QUERY) -> dict:
+def graphql(token: str, variables: dict, query: str = QUERY, required: bool = True) -> dict | None:
+    """Run a query and return data.user. Exits on failure unless required=False (then None)."""
     body = json.dumps({"query": query, "variables": variables}).encode()
+    problem = None
     try:
         payload = _request(f"{API}/graphql", token, body)
     except urllib.error.HTTPError as err:
-        sys.exit(f"GitHub API returned HTTP {err.code}: {err.read().decode(errors='replace')[:300]}")
-    if payload.get("errors"):
-        sys.exit(f"GitHub API error: {payload['errors'][0].get('message')}")
-    if not payload.get("data", {}).get("user"):
-        sys.exit(f"User {variables['login']!r} not found")
+        problem = f"GitHub API returned HTTP {err.code}: {err.read().decode(errors='replace')[:300]}"
+    except urllib.error.URLError as err:
+        problem = f"GitHub API unreachable ({err})"
+    else:
+        if payload.get("errors"):
+            problem = f"GitHub API error: {payload['errors'][0].get('message')}"
+        elif not payload.get("data", {}).get("user"):
+            problem = f"User {variables['login']!r} not found"
+    if problem:
+        if required:
+            sys.exit(problem)
+        print(f"warning: {problem}", file=sys.stderr)
+        return None
     return payload["data"]["user"]
 
 
@@ -178,7 +220,29 @@ def fetch(login: str, token: str) -> dict:
     user["allDays"] = all_time_days(login, token, user["createdAt"])
     user["avatarData"] = avatar_data_uri(user["avatarUrl"])
     user["events"] = rest(token, f"/users/{login}/events/public?per_page=100")
+    user["commits"] = own_commits(login, token, user["id"])
     return user
+
+
+def own_commits(login: str, token: str, user_id: str) -> list | None:
+    """The user's commits from the last year as [{repo, at, msg, sha}], newest first."""
+    since = (datetime.now(timezone.utc) - timedelta(days=365)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    data = graphql(token, {"login": login, "id": user_id, "since": since}, COMMITS_QUERY, required=False)
+    if data is None:
+        return None
+    commits = []
+    for repo in data["repositories"]["nodes"]:
+        target = (repo.get("defaultBranchRef") or {}).get("target") or {}
+        for node in (target.get("history") or {}).get("nodes", []):
+            commits.append(
+                {
+                    "repo": repo["name"],
+                    "at": datetime.fromisoformat(node["committedDate"].replace("Z", "+00:00")),
+                    "msg": node["messageHeadline"],
+                    "sha": node["abbreviatedOid"],
+                }
+            )
+    return sorted(commits, key=lambda c: c["at"], reverse=True)
 
 
 def all_time_days(login: str, token: str, created_at: str) -> dict[date, int]:
@@ -359,13 +423,94 @@ def _short(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
+def load_json(path: Path) -> object | None:
+    """Optional config file: None when it does not exist."""
+    if not path.exists():
+        return None
+    with path.open(encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def commit_punchcard(commits: list, tz: timezone = TIMEZONE) -> list[list[int]]:
+    """7x24 grid of commit counts: grid[weekday][hour], Sunday = 0, in local time."""
+    grid = [[0] * 24 for _ in range(7)]
+    for commit in commits:
+        local = commit["at"].astimezone(tz)
+        grid[(local.weekday() + 1) % 7][local.hour] += 1
+    return grid
+
+
+# (label, first hour, last hour exclusive); night owl wraps past midnight.
+CHRONOTYPES = (("early bird", 5, 11), ("day shift", 11, 17), ("evening", 17, 23), ("night owl", 23, 29))
+
+
+def chronotype(grid: list[list[int]]) -> tuple[str, int, int, int] | None:
+    """(label, percent, start hour, end hour) of the busiest time-of-day band, None without commits."""
+    hours = [sum(row[h] for row in grid) for h in range(24)]
+    total = sum(hours)
+    if not total:
+        return None
+    label, start, end = max(CHRONOTYPES, key=lambda c: sum(hours[h % 24] for h in range(c[1], c[2])))
+    share = sum(hours[h % 24] for h in range(start, end))
+    return label, round(100 * share / total), start, end % 24
+
+
+def recent_commits(commits: list, login: str, limit: int = 6) -> list:
+    """Newest commits outside the profile repository."""
+    return [c for c in commits if c["repo"] != login][:limit]
+
+
+COMMIT_TYPE = re.compile(r"^(\w+)(\([^)]*\))?!?:\s")
+COMMIT_TYPES = {"feat", "fix", "docs", "chore", "refactor", "perf", "test", "style", "build", "ci", "revert"}
+
+
+def commit_type(message: str) -> str | None:
+    """Conventional-commit type ('feat', 'fix', ...) or None for any other message."""
+    match = COMMIT_TYPE.match(message)
+    kind = match.group(1).lower() if match else None
+    return kind if kind in COMMIT_TYPES else None
+
+
+def _indent(text: str, font_size: int) -> float:
+    """Leading spaces as an x offset: renderers may drop leading (even non-breaking) spaces."""
+    return round((len(text) - len(text.lstrip(" "))) * font_size * 0.6, 1)
+
+
+def detection_summary(detections: list) -> str:
+    """'1 developer, 1 face, 2 hands' in first-seen order, like the Ultralytics log line."""
+    counts: dict[str, int] = {}
+    for det in detections:
+        counts[det["label"]] = counts.get(det["label"], 0) + 1
+    return ", ".join(f"{n} {label}{'s' if n > 1 else ''}" for label, n in counts.items())
+
+
+def wrap_list(value: str, limit: int, sep: str = " · ") -> list[str]:
+    """Wrap a 'a · b · c' value into lines of at most `limit` chars, breaking only at separators."""
+    lines: list[str] = []
+    for part in value.split(sep):
+        if lines and len(lines[-1]) + len(sep) + len(part) <= limit:
+            lines[-1] += sep + part
+        else:
+            lines.append(part)
+    return lines
+
+
+def mix(a: str, b: str, f: float) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*(round(x + (y - x) * f) for x, y in zip(_rgb(a), _rgb(b))))
+
+
 # ---------------------------------------------------------------- drawing
 
 
-def window(t: Theme, width: int, height: int, title: str, label: str, body: str, css: str = "") -> str:
-    """Terminal window chrome around a card body."""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="{escape(label)}">
-<title>{escape(label)}</title>
+def window(t: Theme, width: int, height: int, title: str, label: str, body: str, css: str = "", desc: str = "") -> str:
+    """Terminal window chrome around a card body.
+
+    `label` becomes the SVG <title>, `desc` a plain-text summary of the data for screen readers.
+    """
+    desc = " ".join((desc or label).split())
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">{escape(label)}</title>
+<desc id="card-desc">{escape(desc)}</desc>
 <style>
 text {{ font-family: {FONT}; }}
 .tb {{ font-size: 12px; fill: {t.comment}; }}
@@ -469,7 +614,9 @@ def profile_card(user: dict, t: Theme) -> str:
         + CHIP_CSS.format(fg_dim=t.fg_dim)
         + "\n.ring { animation: pulse 3.2s ease-in-out infinite; }\n@keyframes pulse { 50% { stroke-opacity: .35; } }"
     )
-    return window(t, width, height, f"{PROMPT_HOST}: ~", f"GitHub profile of {user['login']}", body, css)
+    langs = ", ".join(name for name, _, _ in language_totals(user)[:4])
+    desc = f"{user.get('name') or user['login']} (@{user['login']}). {user.get('bio') or ''} Top languages: {langs or 'none yet'}."
+    return window(t, width, height, f"{PROMPT_HOST}: ~", f"GitHub profile of {user['login']}", body, css, desc)
 
 
 def stats_card(user: dict, t: Theme, today: date) -> str:
@@ -501,7 +648,8 @@ def stats_card(user: dict, t: Theme, today: date) -> str:
         f".k {{ font-size: 13px; }}\n.v {{ font-size: 14px; font-weight: 700; fill: {t.fg}; }}\n"
         ".row { animation: fade .45s ease-out both; }"
     )
-    return window(t, 495, 195, f"{PROMPT_HOST}: ~/stats", f"GitHub stats for {user['login']}", body, css)
+    desc = ", ".join(f"{label}: {value}" for label, value in left + right)
+    return window(t, 495, 195, f"{PROMPT_HOST}: ~/stats", f"GitHub stats for {user['login']}", body, css, desc)
 
 
 def streak_card(user: dict, t: Theme, today: date) -> str:
@@ -536,7 +684,8 @@ def streak_card(user: dict, t: Theme, today: date) -> str:
         ".big { font-size: 32px; font-weight: 800; }\n.lb { font-size: 12px; }\n"
         f".dt {{ font-size: 11px; fill: {t.comment}; }}\n.col {{ animation: fade .5s ease-out both; }}"
     )
-    return window(t, 495, 195, f"{PROMPT_HOST}: ~/streak", f"Contribution streaks for {user['login']}", body, css)
+    desc = f"{s['total']} contributions in total, current streak {s['current']} days, longest streak {s['longest']} days."
+    return window(t, 495, 195, f"{PROMPT_HOST}: ~/streak", f"Contribution streaks for {user['login']}", body, css, desc)
 
 
 def heatmap_card(user: dict, t: Theme) -> str:
@@ -593,7 +742,10 @@ def heatmap_card(user: dict, t: Theme) -> str:
         f".m {{ font-size: 11px; fill: {t.comment}; }}\n.s {{ font-size: 12px; fill: {t.fg_dim}; }}\n"
         ".wk { animation: fade .5s ease-out both; }"
     )
-    return window(t, width, footer_y + 22, f"{PROMPT_HOST}: ~/contributions", f"Contribution heatmap for {user['login']}", body, css)
+    return window(
+        t, width, footer_y + 22, f"{PROMPT_HOST}: ~/contributions", f"Contribution heatmap for {user['login']}", body, css,
+        summary.replace("  ·  ", ", ") + ".",
+    )
 
 
 def languages_card(user: dict, t: Theme, top: int = 7) -> str:
@@ -631,7 +783,8 @@ def languages_card(user: dict, t: Theme, top: int = 7) -> str:
         ".grow { animation: grow 1s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: left center; }\n"
         "@keyframes grow { from { transform: scaleX(0); } }"
     )
-    return window(t, width, height, f"{PROMPT_HOST}: ~/languages", f"Top languages for {user['login']}", body, css)
+    desc = ", ".join(f"{name} {100 * size / grand:.1f}%" for name, size, _ in shown) if grand else "No language data yet."
+    return window(t, width, height, f"{PROMPT_HOST}: ~/languages", f"Top languages for {user['login']}", body, css, desc)
 
 
 def projects_card(user: dict, t: Theme) -> str:
@@ -669,7 +822,8 @@ def projects_card(user: dict, t: Theme) -> str:
         f".l {{ font-size: 13px; fill: {t.fg_dim}; }}\n.ds {{ font-size: 13px; fill: {t.comment}; }}\n"
         ".row { animation: fade .45s ease-out both; }"
     )
-    return window(t, 1000, height, f"{PROMPT_HOST}: ~/projects", f"Projects by {user['login']}", body, css)
+    desc = "; ".join(f"{r['name']}: {r.get('description') or 'no description'}" for r in projects) or "No public repositories yet."
+    return window(t, 1000, height, f"{PROMPT_HOST}: ~/projects", f"Projects by {user['login']}", body, css, desc)
 
 
 def activity_card(user: dict, t: Theme) -> str:
@@ -698,7 +852,11 @@ def activity_card(user: dict, t: Theme) -> str:
         f".dt {{ font-size: 13px; fill: {t.comment}; }}\n.k {{ font-size: 13px; }}\n"
         f".r {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}"
     )
-    return window(t, 1000, height, f"{PROMPT_HOST}: ~/activity.log", f"Recent public activity of {user['login']}", body, css)
+    desc = "; ".join(f"{day} {kind} {repo}" + (f" x{count}" if count > 1 else "") for day, kind, repo, count in lines)
+    return window(
+        t, 1000, height, f"{PROMPT_HOST}: ~/activity.log", f"Recent public activity of {user['login']}", body, css,
+        desc or "No public activity in the last 90 days.",
+    )
 
 
 def toolbox_card(toolbox: dict, t: Theme) -> str:
@@ -719,10 +877,209 @@ def toolbox_card(toolbox: dict, t: Theme) -> str:
         y += 36
     body = "\n".join([prompt(t, 24, 58, "ls ~/toolbox/*"), *rows])
     css = f".cat {{ font-size: 13px; font-weight: 700; }}\n" + CHIP_CSS.format(fg_dim=t.fg_dim)
-    return window(t, 1000, y + 6, f"{PROMPT_HOST}: ~/toolbox", "Toolbox", body, css)
+    desc = "; ".join(f"{category}: {', '.join(tools)}" for category, tools in toolbox.items())
+    return window(t, 1000, y + 6, f"{PROMPT_HOST}: ~/toolbox", "Toolbox", body, css, desc)
 
 
-def render_all(user: dict, toolbox: dict, t: Theme, today: date) -> dict[str, str]:
+def fastfetch_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
+    """fortune + fastfetch: colored ASCII logo on the left, key/value info on the right."""
+    parts = [prompt(t, 24, 58, cfg.get("fortune_command", "fortune -s philosophy"))]
+    y = 84
+    for line in cfg.get("fortune", []):
+        parts.append(f'<text class="q" x="{24 + _indent(line, 13)}" y="{y}">{escape(line.lstrip()).replace(" ", "&#160;")}</text>')
+        y += 20
+    y += 18
+    parts.append(prompt(t, 24, y, cfg.get("command", "fastfetch --profile")))
+    top = y + 34
+
+    ascii_rows = cfg.get("ascii", [])
+    for i, row in enumerate(ascii_rows):
+        color = mix(t.blue, t.magenta, i / max(len(ascii_rows) - 1, 1))
+        art = escape(row.lstrip()).replace(" ", "&#160;")  # keep the logo's inner spacing
+        parts.append(f'<text class="a" x="{24 + _indent(row, 12)}" y="{top + i * 16}" fill="{color}">{art}</text>')
+
+    values = {
+        "uptime": uptime(user["createdAt"], today),
+        "repos": user["repositories"]["totalCount"],
+        "followers": user["followers"]["totalCount"],
+        "login": user["login"],
+    }
+    ix, vx, limit = 430, 548, 54
+    host_user, host = PROMPT_HOST.split("@", 1)
+    parts.append(
+        f'<text class="i" x="{ix}" y="{top}"><tspan fill="{t.green}" font-weight="700">{escape(host_user)}</tspan>'
+        f'<tspan fill="{t.fg}">@</tspan><tspan fill="{t.blue}" font-weight="700">{escape(host)}</tspan></text>'
+        f'<text class="i" x="{ix}" y="{top + 18}" fill="{t.comment}">{"-" * len(PROMPT_HOST)}</text>'
+    )
+    iy, summary = top + 40, []
+    for n, (key, value) in enumerate(cfg.get("fields", [])):
+        for name, real in values.items():
+            value = value.replace("{" + name + "}", str(real))
+        summary.append(f"{key}: {value}")
+        rows = wrap_list(value, limit)
+        lines = [f'<text class="k" x="{ix}" y="{iy}">{escape(key)}</text>']
+        for j, row in enumerate(rows):
+            lines.append(f'<text class="v" x="{vx}" y="{iy + j * 18}">{escape(row)}</text>')
+        parts.append(f'<g class="row" style="animation-delay:{n * 70}ms">{"".join(lines)}</g>')
+        iy += len(rows) * 18 + 4
+    iy += 6
+    swatches = (t.red, t.green, t.yellow, t.blue, t.magenta, t.cyan, t.orange, t.fg)
+    parts.append("".join(f'<rect x="{ix + i * 26}" y="{iy}" width="24" height="14" fill="{c}"/>' for i, c in enumerate(swatches)))
+    height = max(top + len(ascii_rows) * 16, iy + 14) + 24
+    css = (
+        f".q {{ font-size: 13px; font-style: italic; fill: {t.fg_dim}; }}\n.a {{ font-size: 12px; font-weight: 700; }}\n"
+        f".i {{ font-size: 13px; }}\n.k {{ font-size: 13px; font-weight: 700; fill: {t.blue}; }}\n"
+        f".v {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}"
+    )
+    desc = " ".join(cfg.get("fortune", [])) + " " + "; ".join(summary)
+    return window(t, 1000, height, f"{PROMPT_HOST}: ~", f"About {user.get('name') or user['login']}", "\n".join(parts), css, desc)
+
+
+def detect_card(user: dict, detections: list, t: Theme) -> str:
+    """The avatar run through a (pretend) YOLOv8 detector: boxes from scripts/detections.json."""
+    size, ax, ay = 220, 24, 82
+    accents = (t.blue, t.magenta, t.green, t.orange, t.cyan, t.yellow)
+    colors: dict[str, str] = {}
+    parts = [
+        prompt(t, 24, 58, "yolo detect predict model=yolov8n.pt source=avatar.png"),
+        f'<clipPath id="pic"><rect x="{ax}" y="{ay}" width="{size}" height="{size}" rx="8"/></clipPath>',
+        f'<image href="{user["avatarData"]}" x="{ax}" y="{ay}" width="{size}" height="{size}" clip-path="url(#pic)"/>',
+        f'<g clip-path="url(#pic)"><rect class="scan" x="{ax}" y="{ay}" width="{size}" height="2" fill="{t.cyan}" opacity=".7"/></g>',
+    ]
+    table = []
+    for i, det in enumerate(detections):
+        color = colors.setdefault(det["label"], accents[len(colors) % len(accents)])
+        x, y, w, h = det["box"]
+        bx, by, bw, bh = ax + x * size, ay + y * size, w * size, h * size
+        tag = f"{det['label']} {det['conf']:.2f}"
+        tw = len(tag) * 6.6 + 8
+        ty = by - 15 if by - 15 >= ay else by  # tag sits above the box, or inside at the top edge
+        parts.append(
+            f'<g class="det" style="animation-delay:{300 + i * 350}ms">'
+            f'<rect class="draw" style="animation-delay:{300 + i * 350}ms" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+            f'fill="none" stroke="{color}" stroke-width="2" pathLength="1"/>'
+            f'<rect x="{bx:.1f}" y="{ty:.1f}" width="{tw:.1f}" height="15" fill="{color}"/>'
+            f'<text class="tag" x="{bx + 4:.1f}" y="{ty + 11:.1f}" fill="{t.bg}">{escape(tag)}</text></g>'
+        )
+        table.append((det["label"], det["conf"], color, (x, y, w, h)))
+
+    lx, ly = 272, 100
+    log = [
+        ("Ultralytics YOLOv8n summary (fused): 168 layers, 3,151,904 parameters", t.comment),
+        (f"image 1/1 avatar.png: 640x640 {detection_summary(detections)}, 8.3ms", t.fg),
+        ("Speed: 1.2ms preprocess, 8.3ms inference, 0.9ms postprocess per image", t.fg_dim),
+    ]
+    rows = [f'<text class="lg" x="{lx}" y="{ly + i * 22}" fill="{c}">{escape(text)}</text>' for i, (text, c) in enumerate(log)]
+    ty = ly + len(log) * 22 + 14
+    header = "class        conf   x      y      w      h".replace(" ", "&#160;")
+    rows.append(f'<text class="lg" x="{lx}" y="{ty}" fill="{t.comment}">{header}</text>')
+    for j, (label, conf, color, (x, y, w, h)) in enumerate(table):
+        cells = f"{label:<12} {conf:.2f}   {x:.2f}   {y:.2f}   {w:.2f}   {h:.2f}"
+        rows.append(
+            f'<circle cx="{lx - 10}" cy="{ty + (j + 1) * 20 - 4}" r="4" fill="{color}"/>'
+            f'<text class="lg" x="{lx}" y="{ty + (j + 1) * 20}" fill="{t.fg}">{escape(cells).replace(" ", "&#160;")}</text>'
+        )
+    end_y = ty + (len(table) + 1) * 20 + 10
+    rows.append(
+        f'<text class="lg" x="{lx}" y="{end_y}" fill="{t.fg_dim}">Results saved to '
+        f'<tspan fill="{t.blue}" font-weight="700">runs/detect/predict</tspan></text>'
+    )
+    delay = 300 + len(detections) * 350
+    parts.extend(f'<g class="ln" style="animation-delay:{delay + k * 120}ms">{row}</g>' for k, row in enumerate(rows))
+    height = max(ay + size, end_y) + 22
+    css = (
+        ".tag { font-size: 11px; font-weight: 700; }\n.lg { font-size: 12px; }\n"
+        ".det, .ln { animation: fade .4s ease-out both; }\n"
+        ".draw { stroke-dasharray: 1; animation: draw .7s ease-out both; }\n@keyframes draw { from { stroke-dashoffset: 1; } }\n"
+        f".scan {{ animation: scan 3.2s linear infinite; }}\n@keyframes scan {{ to {{ transform: translateY({size - 2}px); }} }}"
+    )
+    desc = f"Avatar with object detection boxes: {detection_summary(detections)}."
+    return window(t, 1000, height, f"{PROMPT_HOST}: ~/runs/detect", "YOLO detections on the profile avatar", "\n".join(parts), css, desc)
+
+
+def clock_card(user: dict, t: Theme) -> str:
+    """Punchcard of the user's own commits: weekday rows x hour columns, dot size = commit count."""
+    commits = user.get("commits") or []
+    grid = commit_punchcard(commits)
+    peak = max(max(row) for row in grid)
+    x0, y0, sx, sy = 80, 96, 37, 24
+    parts = [prompt(t, 24, 58, "git log --date=format:'%a %H' | punchcard")]
+    for d, row in enumerate(grid):
+        cells = []
+        for h, n in enumerate(row):
+            cx, cy = x0 + h * sx + sx / 2, y0 + d * sy
+            if n:
+                f = n / peak
+                color = t.levels[min(4, 1 + int(f * 4))]
+                cells.append(
+                    f'<circle cx="{cx:.1f}" cy="{cy}" r="{3 + 6.5 * f ** 0.5:.1f}" fill="{color}">'
+                    f"<title>{WEEKDAYS[d]} {h:02d}:00: {n} commits</title></circle>"
+                )
+            else:
+                cells.append(f'<circle cx="{cx:.1f}" cy="{cy}" r="1.5" fill="{t.line}"/>')
+        parts.append(
+            f'<text class="m" x="24" y="{y0 + d * sy + 4}">{WEEKDAYS[d]}</text>'
+            f'<g class="wk" style="animation-delay:{d * 80}ms">{"".join(cells)}</g>'
+        )
+    axis_y = y0 + 7 * sy - 2
+    parts.append("".join(f'<text class="m" x="{x0 + h * sx + sx / 2:.1f}" y="{axis_y}" text-anchor="middle">{h:02d}</text>' for h in range(0, 24, 3)))
+    kind = chronotype(grid)
+    if kind:
+        label, pct, start, end = kind
+        pd, ph = max(((d, h) for d in range(7) for h in range(24)), key=lambda dh: grid[dh[0]][dh[1]])
+        summary = (
+            f"# {label} · {pct}% of commits between {start:02d}:00-{end:02d}:00 · peak {WEEKDAYS[pd]} {ph:02d}:00 · "
+            f"{len(commits)} commits in the last year (UTC+7)"
+        )
+    else:
+        summary = "# no commits in the last year"
+    parts.append(f'<text class="s" x="24" y="{axis_y + 30}">{escape(summary)}</text>')
+    css = (
+        f".m {{ font-size: 11px; fill: {t.comment}; }}\n.s {{ font-size: 13px; fill: {t.fg_dim}; }}\n"
+        ".wk { animation: fade .5s ease-out both; }"
+    )
+    return window(
+        t, 1000, axis_y + 52, f"{PROMPT_HOST}: ~/commit-clock", f"Commit clock for {user['login']}", "\n".join(parts), css,
+        summary.lstrip("# "),
+    )
+
+
+def commits_card(user: dict, t: Theme) -> str:
+    """`git log --oneline` across public repos: sha, repo, conventional type and message."""
+    commits = recent_commits(user.get("commits") or [], user["login"])
+    palette = {"feat": t.green, "fix": t.red, "docs": t.blue, "refactor": t.magenta, "perf": t.orange, "test": t.yellow, "style": t.cyan}
+    rows = []
+    for i, c in enumerate(commits):
+        y = 92 + i * 24
+        msg = _short(c["msg"], max(24, 96 - len(c["repo"])))
+        kind = commit_type(msg)
+        if kind:
+            prefix, rest = msg.split(":", 1)
+            message = (
+                f'<tspan dx="8" fill="{palette.get(kind, t.comment)}">{escape(prefix)}:</tspan>'
+                f'<tspan dx="8" fill="{t.fg}">{escape(rest.strip())}</tspan>'
+            )
+        else:
+            message = f'<tspan dx="8" fill="{t.fg}">{escape(msg)}</tspan>'
+        when = c["at"].astimezone(TIMEZONE).strftime("%b %d %H:%M")
+        rows.append(
+            f'<g class="row" style="animation-delay:{i * 90}ms"><text class="r" x="24" y="{y}">'
+            f'<tspan fill="{t.yellow}">{escape(c["sha"])}</tspan><tspan dx="8" fill="{t.cyan}">({escape(c["repo"])})</tspan>'
+            f'{message}</text><text class="dt" x="976" y="{y}" text-anchor="end">{when}</text></g>'
+        )
+    if not rows:
+        rows.append(f'<text class="dt" x="24" y="92">no commits in public repositories this year</text>')
+    height = 92 + max(len(commits), 1) * 24 + 2
+    css = f".r {{ font-size: 13px; }}\n.dt {{ font-size: 12px; fill: {t.comment}; }}\n.row {{ animation: fade .45s ease-out both; }}"
+    desc = "; ".join(f"{c['repo']}: {c['msg']}" for c in commits) or "No commits in public repositories this year."
+    return window(
+        t, 1000, height, f"{PROMPT_HOST}: ~/git", f"Latest commits by {user['login']}",
+        "\n".join([prompt(t, 24, 58, f"git log --all --oneline -n {len(commits) or 6}"), *rows]), css, desc,
+    )
+
+
+def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
+    """All cards for one theme. config: {"toolbox": {...}, "fastfetch": {...}|None, "detections": [...]|None}."""
     cards = {
         "profile": profile_card(user, t),
         "stats": stats_card(user, t, today),
@@ -730,30 +1087,47 @@ def render_all(user: dict, toolbox: dict, t: Theme, today: date) -> dict[str, st
         "heatmap": heatmap_card(user, t),
         "languages": languages_card(user, t),
         "projects": projects_card(user, t),
-        "toolbox": toolbox_card(toolbox, t),
+        "toolbox": toolbox_card(config["toolbox"], t),
     }
-    if user.get("events") is not None:  # keep the last good card if the events API failed
+    # A card whose data could not be fetched is skipped, so the last good copy stays in the repo.
+    if user.get("events") is not None:
         cards["activity"] = activity_card(user, t)
+    if user.get("commits") is not None:
+        cards["clock"] = clock_card(user, t)
+        cards["commits"] = commits_card(user, t)
+    if config.get("fastfetch"):
+        cards["fastfetch"] = fastfetch_card(user, config["fastfetch"], t, today)
+    if config.get("detections") and user.get("avatarData"):
+        cards["detect"] = detect_card(user, config["detections"], t)
     return {f"{name}{t.suffix}.svg": svg for name, svg in cards.items()}
+
+
+def load_config(directory: Path) -> dict:
+    return {
+        "toolbox": load_toolbox(directory / "toolbox.json"),
+        "fastfetch": load_json(directory / "fastfetch.json"),
+        "detections": load_json(directory / "detections.json"),
+    }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "suriyen-creator"))
     parser.add_argument("--out", default="assets/cards", type=Path)
-    parser.add_argument("--toolbox", default=Path(__file__).with_name("toolbox.json"), type=Path)
+    parser.add_argument("--config", default=Path(__file__).parent, type=Path,
+                        help="directory with toolbox.json, fastfetch.json and detections.json")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not token:
         sys.exit("Set GITHUB_TOKEN or GH_TOKEN (e.g. GH_TOKEN=\"$(gh auth token)\")")
 
-    toolbox = load_toolbox(args.toolbox)
+    config = load_config(args.config)
     user = fetch(args.user, token)
     today = datetime.now(timezone.utc).date()
     args.out.mkdir(parents=True, exist_ok=True)
     for t in THEMES:
-        for name, svg in render_all(user, toolbox, t, today).items():
+        for name, svg in render_all(user, config, t, today).items():
             (args.out / name).write_text(svg, encoding="utf-8")
             print(f"wrote {args.out / name}")
 
