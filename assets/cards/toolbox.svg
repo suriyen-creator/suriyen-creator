@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="196" viewBox="0 0 1000 196" role="img" aria-label="Toolbox">
-<title>Toolbox</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="196" viewBox="0 0 1000 196" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">Toolbox</title>
+<desc id="card-desc">perception: YOLOv8, Faster-Whisper, OpenCV; robotics: Dobot Magician; stack: Python, Streamlit, NumPy, PowerShell, Linux</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }

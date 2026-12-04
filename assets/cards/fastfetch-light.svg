@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="450" viewBox="0 0 1000 450" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">About 6e5tz</title>
+<desc id="card-desc">&quot;I like building things that don&#x27;t stop at the screen. If software doesn&#x27;t touch the physical world, it remains just an abstraction.&quot; Developer: SURIYEN (6e5tz); Role: AI / Machine Learning &amp; Robotics Developer; Hardware: Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK); Perception: YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV · Scikit-Learn · Gemini API; Stack: Python · PowerShell · Linux · Streamlit · NumPy; Uptime: 1y 2mo on GitHub · 15 public repos; Web: 6e5tz.runs-on.dev</desc>
+<style>
+text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
+.tb { font-size: 12px; fill: #848cb5; }
+.p { font-size: 13px; fill: #3760bf; }
+.cur { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.q { font-size: 13px; font-style: italic; fill: #6172b0; }
+.a { font-size: 12px; font-weight: 700; }
+.i { font-size: 13px; }
+.k { font-size: 13px; font-weight: 700; fill: #2e7de9; }
+.v { font-size: 13px; fill: #3760bf; }
+.row { animation: fade .45s ease-out both; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+</style>
+<clipPath id="win"><rect width="1000" height="450" rx="10"/></clipPath>
+<g clip-path="url(#win)">
+<rect width="1000" height="450" fill="#e1e2e7"/>
+<rect width="1000" height="30" fill="#d0d5e3"/>
+<rect y="30" width="1000" height="1" fill="#c4c8da"/>
+</g>
+<rect x="0.5" y="0.5" width="999" height="449" rx="9.5" fill="none" stroke="#c4c8da"/>
+<circle cx="18" cy="15" r="5" fill="#f52a65"/>
+<circle cx="35" cy="15" r="5" fill="#8c6c3e"/>
+<circle cx="52" cy="15" r="5" fill="#587539"/>
+<text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~</text>
+<text class="p" x="24" y="58"><tspan fill="#587539">suriyen@workstation</tspan><tspan fill="#3760bf">:</tspan><tspan fill="#2e7de9">~</tspan><tspan fill="#3760bf">$ fortune -s philosophy</tspan></text>
+<rect class="cur" x="367" y="47" width="8" height="14" fill="#6172b0"/>
+<text class="q" x="24.0" y="84">&quot;I&#160;like&#160;building&#160;things&#160;that&#160;don&#x27;t&#160;stop&#160;at&#160;the&#160;screen.</text>
+<text class="q" x="31.8" y="104">If&#160;software&#160;doesn&#x27;t&#160;touch&#160;the&#160;physical&#160;world,&#160;it&#160;remains&#160;just&#160;an&#160;abstraction.&quot;</text>
+<text class="p" x="24" y="142"><tspan fill="#587539">suriyen@workstation</tspan><tspan fill="#3760bf">:</tspan><tspan fill="#2e7de9">~</tspan><tspan fill="#3760bf">$ fastfetch --profile</tspan></text>
+<rect class="cur" x="352" y="131" width="8" height="14" fill="#6172b0"/>
+<text class="a" x="45.6" y="176" fill="#2e7de9">_____&#160;_&#160;&#160;&#160;&#160;_&#160;_____&#160;&#160;_______&#160;&#160;&#160;&#160;&#160;________&#160;_&#160;&#160;&#160;_</text>
+<text class="a" x="38.4" y="192" fill="#4375eb">/&#160;____|&#160;|&#160;&#160;|&#160;|&#160;&#160;__&#160;\|_&#160;&#160;&#160;_\&#160;\&#160;&#160;&#160;/&#160;/&#160;&#160;____|&#160;\&#160;|&#160;|</text>
+<text class="a" x="31.2" y="208" fill="#586dec">|&#160;(___&#160;|&#160;|&#160;&#160;|&#160;|&#160;|__)&#160;|&#160;|&#160;|&#160;&#160;\&#160;\_/&#160;/|&#160;|__&#160;&#160;|&#160;&#160;\|&#160;|</text>
+<text class="a" x="38.4" y="224" fill="#6e64ee">\___&#160;\|&#160;|&#160;&#160;|&#160;|&#160;&#160;_&#160;&#160;/&#160;&#160;|&#160;|&#160;&#160;&#160;\&#160;&#160;&#160;/&#160;|&#160;&#160;__|&#160;|&#160;.&#160;`&#160;|</text>
+<text class="a" x="38.4" y="240" fill="#835cef">____)&#160;|&#160;|__|&#160;|&#160;|&#160;\&#160;\&#160;_|&#160;|_&#160;&#160;&#160;|&#160;|&#160;&#160;|&#160;|____|&#160;|\&#160;&#160;|</text>
+<text class="a" x="31.2" y="256" fill="#9854f1">|_____/&#160;\____/|_|&#160;&#160;\_\_____|&#160;&#160;|_|&#160;&#160;|______|_|&#160;\_|</text>
+<text class="i" x="430" y="176"><tspan fill="#587539" font-weight="700">suriyen</tspan><tspan fill="#3760bf">@</tspan><tspan fill="#2e7de9" font-weight="700">workstation</tspan></text><text class="i" x="430" y="194" fill="#848cb5">-------------------</text>
+<g class="row" style="animation-delay:0ms"><text class="k" x="430" y="216">Developer</text><text class="v" x="548" y="216">SURIYEN (6e5tz)</text></g>
+<g class="row" style="animation-delay:70ms"><text class="k" x="430" y="238">Role</text><text class="v" x="548" y="238">AI / Machine Learning &amp; Robotics Developer</text></g>
+<g class="row" style="animation-delay:140ms"><text class="k" x="430" y="260">Hardware</text><text class="v" x="548" y="260">Dobot Magician (4-DOF Arm)</text><text class="v" x="548" y="278">Hikrobot Industrial Camera (MVS SDK)</text></g>
+<g class="row" style="animation-delay:210ms"><text class="k" x="430" y="300">Perception</text><text class="v" x="548" y="300">YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV</text><text class="v" x="548" y="318">Scikit-Learn · Gemini API</text></g>
+<g class="row" style="animation-delay:280ms"><text class="k" x="430" y="340">Stack</text><text class="v" x="548" y="340">Python · PowerShell · Linux · Streamlit · NumPy</text></g>
+<g class="row" style="animation-delay:350ms"><text class="k" x="430" y="362">Uptime</text><text class="v" x="548" y="362">1y 2mo on GitHub · 15 public repos</text></g>
+<g class="row" style="animation-delay:420ms"><text class="k" x="430" y="384">Web</text><text class="v" x="548" y="384">6e5tz.runs-on.dev</text></g>
+<rect x="430" y="412" width="24" height="14" fill="#f52a65"/><rect x="456" y="412" width="24" height="14" fill="#587539"/><rect x="482" y="412" width="24" height="14" fill="#8c6c3e"/><rect x="508" y="412" width="24" height="14" fill="#2e7de9"/><rect x="534" y="412" width="24" height="14" fill="#9854f1"/><rect x="560" y="412" width="24" height="14" fill="#007197"/><rect x="586" y="412" width="24" height="14" fill="#b15c00"/><rect x="612" y="412" width="24" height="14" fill="#3760bf"/>
+</svg>

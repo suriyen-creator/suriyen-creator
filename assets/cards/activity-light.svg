@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="238" viewBox="0 0 1000 238" role="img" aria-label="Recent public activity of suriyen-creator">
-<title>Recent public activity of suriyen-creator</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="238" viewBox="0 0 1000 238" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">Recent public activity of suriyen-creator</title>
+<desc id="card-desc">2026-11-25 branch ai-portfolio-reviewer; 2026-11-25 push ai-portfolio-reviewer x3; 2026-11-29 push Huss_in_this_town; 2026-11-29 branch BUU_autologin; 2026-11-29 push BUU_autologin; 2026-12-03 push link-necromancer</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #848cb5; }

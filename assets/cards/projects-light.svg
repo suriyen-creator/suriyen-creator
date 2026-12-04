@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="266" viewBox="0 0 1000 266" role="img" aria-label="Projects by suriyen-creator">
-<title>Projects by suriyen-creator</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="266" viewBox="0 0 1000 266" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">Projects by suriyen-creator</title>
+<desc id="card-desc">glass-defect-sorting-system: YOLOv8 + Hikrobot camera inspect glass; a Dobot Magician sorts broken from intact pieces; ai-profiler: HOPSAS: Streamlit + scikit-learn app estimating offender profile and case solvability; aqua_mind: Sentinel-2 + XGBoost early warning for harmful algal blooms on the Chonburi coast; VisionMate: Offline Raspberry Pi 4 assistant for the visually impaired: YOLOv8n + local Qwen2.5 LLM</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #848cb5; }
