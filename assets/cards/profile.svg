@@ -32,8 +32,8 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="nm" x="140" y="116">6e5tz</text>
 <text class="sub" x="140" y="140"><tspan fill="#7aa2f7">@suriyen-creator</tspan><tspan fill="#565f89">&#160;&#160;·&#160;&#160;this is me fr</tspan></text>
 <g class="chip"><rect x="140" y="150" width="74" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="154" cy="162" r="4" fill="#3572A5"/><text class="c" x="164" y="166">Python</text></g>
-<g class="chip"><rect x="224" y="150" width="104" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="238" cy="162" r="4" fill="#566e8f"/><text class="c" x="248" y="166">PowerShell</text></g>
-<g class="chip"><rect x="338" y="150" width="104" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="352" cy="162" r="4" fill="#3178c6"/><text class="c" x="362" y="166">TypeScript</text></g>
+<g class="chip"><rect x="224" y="150" width="104" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="238" cy="162" r="4" fill="#3178c6"/><text class="c" x="248" y="166">TypeScript</text></g>
+<g class="chip"><rect x="338" y="150" width="104" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="352" cy="162" r="4" fill="#566e8f"/><text class="c" x="362" y="166">PowerShell</text></g>
 <g class="chip"><rect x="452" y="150" width="45" height="24" rx="12" fill="#16161e" stroke="#292e42"/><circle cx="466" cy="162" r="4" fill="#7355dd"/><text class="c" x="476" y="166">C#</text></g>
 <text class="sd" x="976" y="114" text-anchor="end" fill="#7dcfff">6e5tz.runs-on.dev</text>
 </svg>

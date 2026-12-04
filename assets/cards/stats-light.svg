@@ -26,11 +26,11 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="p" x="24" y="58"><tspan fill="#587539">suriyen@workstation</tspan><tspan fill="#3760bf">:</tspan><tspan fill="#2e7de9">~</tspan><tspan fill="#3760bf">$ ghfetch --stats</tspan></text>
 <rect class="cur" x="320" y="47" width="8" height="14" fill="#6172b0"/>
 <g class="row" style="animation-delay:0ms"><text class="k" x="24" y="92" fill="#007197">stars</text><text class="v" x="228" y="92" text-anchor="end">2</text></g>
-<g class="row" style="animation-delay:70ms"><text class="k" x="24" y="118" fill="#007197">commits (1y)</text><text class="v" x="228" y="118" text-anchor="end">130</text></g>
+<g class="row" style="animation-delay:70ms"><text class="k" x="24" y="118" fill="#007197">commits (1y)</text><text class="v" x="228" y="118" text-anchor="end">138</text></g>
 <g class="row" style="animation-delay:140ms"><text class="k" x="24" y="144" fill="#007197">pull requests</text><text class="v" x="228" y="144" text-anchor="end">3</text></g>
 <g class="row" style="animation-delay:210ms"><text class="k" x="24" y="170" fill="#007197">issues</text><text class="v" x="228" y="170" text-anchor="end">1</text></g>
-<g class="row" style="animation-delay:280ms"><text class="k" x="268" y="92" fill="#9854f1">contribs (1y)</text><text class="v" x="471" y="92" text-anchor="end">312</text></g>
-<g class="row" style="animation-delay:350ms"><text class="k" x="268" y="118" fill="#9854f1">public repos</text><text class="v" x="471" y="118" text-anchor="end">14</text></g>
+<g class="row" style="animation-delay:280ms"><text class="k" x="268" y="92" fill="#9854f1">contribs (1y)</text><text class="v" x="471" y="92" text-anchor="end">335</text></g>
+<g class="row" style="animation-delay:350ms"><text class="k" x="268" y="118" fill="#9854f1">public repos</text><text class="v" x="471" y="118" text-anchor="end">15</text></g>
 <g class="row" style="animation-delay:420ms"><text class="k" x="268" y="144" fill="#9854f1">followers</text><text class="v" x="471" y="144" text-anchor="end">0</text></g>
 <g class="row" style="animation-delay:490ms"><text class="k" x="268" y="170" fill="#9854f1">uptime</text><text class="v" x="471" y="170" text-anchor="end">1y 2mo</text></g>
 </svg>

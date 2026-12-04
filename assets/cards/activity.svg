@@ -26,10 +26,10 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~/activity.log</text>
 <text class="p" x="24" y="58"><tspan fill="#9ece6a">suriyen@workstation</tspan><tspan fill="#c0caf5">:</tspan><tspan fill="#7aa2f7">~</tspan><tspan fill="#c0caf5">$ tail -n 6 ~/.local/share/github/activity.log</tspan></text>
 <rect class="cur" x="547" y="47" width="8" height="14" fill="#a9b1d6"/>
-<g class="row" style="animation-delay:0ms"><text class="dt" x="24" y="92">[2026-11-25]</text><text class="k" x="140" y="92" fill="#e0af68">issue labeled</text><text class="r" x="290" y="92">quickshell-mirror/quickshell<tspan fill="#565f89">&#160;&#160;×2</tspan></text></g>
-<g class="row" style="animation-delay:90ms"><text class="dt" x="24" y="116">[2026-11-25]</text><text class="k" x="140" y="116" fill="#7dcfff">branch</text><text class="r" x="290" y="116">ai-portfolio-reviewer</text></g>
-<g class="row" style="animation-delay:180ms"><text class="dt" x="24" y="140">[2026-11-25]</text><text class="k" x="140" y="140" fill="#9ece6a">push</text><text class="r" x="290" y="140">ai-portfolio-reviewer<tspan fill="#565f89">&#160;&#160;×3</tspan></text></g>
-<g class="row" style="animation-delay:270ms"><text class="dt" x="24" y="164">[2026-11-29]</text><text class="k" x="140" y="164" fill="#9ece6a">push</text><text class="r" x="290" y="164">Huss_in_this_town</text></g>
-<g class="row" style="animation-delay:360ms"><text class="dt" x="24" y="188">[2026-11-29]</text><text class="k" x="140" y="188" fill="#7dcfff">branch</text><text class="r" x="290" y="188">BUU_autologin</text></g>
-<g class="row" style="animation-delay:450ms"><text class="dt" x="24" y="212">[2026-11-29]</text><text class="k" x="140" y="212" fill="#9ece6a">push</text><text class="r" x="290" y="212">BUU_autologin</text></g>
+<g class="row" style="animation-delay:0ms"><text class="dt" x="24" y="92">[2026-11-25]</text><text class="k" x="140" y="92" fill="#7dcfff">branch</text><text class="r" x="290" y="92">ai-portfolio-reviewer</text></g>
+<g class="row" style="animation-delay:90ms"><text class="dt" x="24" y="116">[2026-11-25]</text><text class="k" x="140" y="116" fill="#9ece6a">push</text><text class="r" x="290" y="116">ai-portfolio-reviewer<tspan fill="#565f89">&#160;&#160;×3</tspan></text></g>
+<g class="row" style="animation-delay:180ms"><text class="dt" x="24" y="140">[2026-11-29]</text><text class="k" x="140" y="140" fill="#9ece6a">push</text><text class="r" x="290" y="140">Huss_in_this_town</text></g>
+<g class="row" style="animation-delay:270ms"><text class="dt" x="24" y="164">[2026-11-29]</text><text class="k" x="140" y="164" fill="#7dcfff">branch</text><text class="r" x="290" y="164">BUU_autologin</text></g>
+<g class="row" style="animation-delay:360ms"><text class="dt" x="24" y="188">[2026-11-29]</text><text class="k" x="140" y="188" fill="#9ece6a">push</text><text class="r" x="290" y="188">BUU_autologin</text></g>
+<g class="row" style="animation-delay:450ms"><text class="dt" x="24" y="212">[2026-12-03]</text><text class="k" x="140" y="212" fill="#9ece6a">push</text><text class="r" x="290" y="212">link-necromancer</text></g>
 </svg>
