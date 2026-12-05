@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="180" viewBox="0 0 1000 180" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">Top languages for suriyen-creator</title>
-<desc id="card-desc">Python 54.0%, TypeScript 15.3%, PowerShell 11.2%, C# 6.1%, JavaScript 3.0%, CSS 3.0%, HTML 2.8%, Other 4.5%</desc>
+<desc id="card-desc">Python 53.8%, TypeScript 15.9%, PowerShell 11.0%, C# 6.0%, CSS 3.1%, JavaScript 3.0%, HTML 2.8%, Other 4.4%</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }
@@ -27,13 +27,13 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~/languages</text>
 <text class="p" x="24" y="58"><tspan fill="#9ece6a">suriyen@workstation</tspan><tspan fill="#c0caf5">:</tspan><tspan fill="#7aa2f7">~</tspan><tspan fill="#c0caf5">$ linguist --by-bytes --top 7</tspan></text>
 <rect class="cur" x="414" y="47" width="8" height="14" fill="#a9b1d6"/>
-<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="513.83" height="10" fill="#3572A5"/><rect x="537.83" y="76" width="145.80" height="10" fill="#3178c6"/><rect x="683.63" y="76" width="106.87" height="10" fill="#566e8f"/><rect x="790.49" y="76" width="58.06" height="10" fill="#7355dd"/><rect x="848.55" y="76" width="28.95" height="10" fill="#f1e05a"/><rect x="877.50" y="76" width="28.32" height="10" fill="#8359ac"/><rect x="905.82" y="76" width="27.03" height="10" fill="#e34c26"/><rect x="932.84" y="76" width="43.16" height="10" fill="#565f89"/></g>
-<circle cx="29" cy="114" r="5" fill="#3572A5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">54.0%</text>
-<circle cx="267" cy="114" r="5" fill="#3178c6"/><text class="n" x="280" y="118">TypeScript</text><text class="pc" x="476" y="118" text-anchor="end">15.3%</text>
-<circle cx="505" cy="114" r="5" fill="#566e8f"/><text class="n" x="518" y="118">PowerShell</text><text class="pc" x="714" y="118" text-anchor="end">11.2%</text>
-<circle cx="743" cy="114" r="5" fill="#7355dd"/><text class="n" x="756" y="118">C#</text><text class="pc" x="952" y="118" text-anchor="end">6.1%</text>
-<circle cx="29" cy="142" r="5" fill="#f1e05a"/><text class="n" x="42" y="146">JavaScript</text><text class="pc" x="238" y="146" text-anchor="end">3.0%</text>
-<circle cx="267" cy="142" r="5" fill="#8359ac"/><text class="n" x="280" y="146">CSS</text><text class="pc" x="476" y="146" text-anchor="end">3.0%</text>
+<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="512.56" height="10" fill="#3572A5"/><rect x="536.56" y="76" width="151.66" height="10" fill="#3178c6"/><rect x="688.21" y="76" width="104.71" height="10" fill="#566e8f"/><rect x="792.93" y="76" width="56.89" height="10" fill="#7355dd"/><rect x="849.82" y="76" width="29.05" height="10" fill="#8359ac"/><rect x="878.87" y="76" width="28.37" height="10" fill="#f1e05a"/><rect x="907.23" y="76" width="26.48" height="10" fill="#e34c26"/><rect x="933.71" y="76" width="42.29" height="10" fill="#565f89"/></g>
+<circle cx="29" cy="114" r="5" fill="#3572A5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">53.8%</text>
+<circle cx="267" cy="114" r="5" fill="#3178c6"/><text class="n" x="280" y="118">TypeScript</text><text class="pc" x="476" y="118" text-anchor="end">15.9%</text>
+<circle cx="505" cy="114" r="5" fill="#566e8f"/><text class="n" x="518" y="118">PowerShell</text><text class="pc" x="714" y="118" text-anchor="end">11.0%</text>
+<circle cx="743" cy="114" r="5" fill="#7355dd"/><text class="n" x="756" y="118">C#</text><text class="pc" x="952" y="118" text-anchor="end">6.0%</text>
+<circle cx="29" cy="142" r="5" fill="#8359ac"/><text class="n" x="42" y="146">CSS</text><text class="pc" x="238" y="146" text-anchor="end">3.1%</text>
+<circle cx="267" cy="142" r="5" fill="#f1e05a"/><text class="n" x="280" y="146">JavaScript</text><text class="pc" x="476" y="146" text-anchor="end">3.0%</text>
 <circle cx="505" cy="142" r="5" fill="#e34c26"/><text class="n" x="518" y="146">HTML</text><text class="pc" x="714" y="146" text-anchor="end">2.8%</text>
-<circle cx="743" cy="142" r="5" fill="#565f89"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">4.5%</text>
+<circle cx="743" cy="142" r="5" fill="#565f89"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">4.4%</text>
 </svg>

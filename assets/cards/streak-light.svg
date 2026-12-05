@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">Contribution streaks for suriyen-creator</title>
-<desc id="card-desc">355 contributions in total, current streak 3 days, longest streak 4 days.</desc>
+<desc id="card-desc">372 contributions in total, current streak 4 days, longest streak 4 days.</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #848cb5; }
@@ -28,7 +28,7 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="p" x="24" y="58"><tspan fill="#587539">suriyen@workstation</tspan><tspan fill="#3760bf">:</tspan><tspan fill="#2e7de9">~</tspan><tspan fill="#3760bf">$ streak --all-time</tspan></text>
 <rect class="cur" x="336" y="47" width="8" height="14" fill="#6172b0"/>
 <rect x="169" y="82" width="1" height="96" fill="#c4c8da"/><rect x="327" y="82" width="1" height="96" fill="#c4c8da"/>
-<g class="col" style="animation-delay:0ms"><text class="big" x="90" y="120" text-anchor="middle" fill="#2e7de9">355</text><text class="lb" x="90" y="146" text-anchor="middle" fill="#2e7de9">contributions</text><text class="dt" x="90" y="170" text-anchor="middle">Sep 14 2025 - now</text></g>
-<g class="col" style="animation-delay:120ms"><text class="big" x="248" y="120" text-anchor="middle" fill="#9854f1">3</text><text class="lb" x="248" y="146" text-anchor="middle" fill="#9854f1">current streak</text><text class="dt" x="248" y="170" text-anchor="middle">Dec 02 - Dec 04</text></g>
+<g class="col" style="animation-delay:0ms"><text class="big" x="90" y="120" text-anchor="middle" fill="#2e7de9">372</text><text class="lb" x="90" y="146" text-anchor="middle" fill="#2e7de9">contributions</text><text class="dt" x="90" y="170" text-anchor="middle">Sep 14 2025 - now</text></g>
+<g class="col" style="animation-delay:120ms"><text class="big" x="248" y="120" text-anchor="middle" fill="#9854f1">4</text><text class="lb" x="248" y="146" text-anchor="middle" fill="#9854f1">current streak</text><text class="dt" x="248" y="170" text-anchor="middle">Dec 02 - Dec 05</text></g>
 <g class="col" style="animation-delay:240ms"><text class="big" x="406" y="120" text-anchor="middle" fill="#007197">4</text><text class="lb" x="406" y="146" text-anchor="middle" fill="#007197">longest streak</text><text class="dt" x="406" y="170" text-anchor="middle">Oct 14 - Oct 17</text></g>
 </svg>
