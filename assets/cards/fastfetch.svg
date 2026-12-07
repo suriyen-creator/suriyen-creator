@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="450" viewBox="0 0 1000 450" role="img" aria-labelledby="card-title card-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="428" viewBox="0 0 1000 428" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">About 6e5tz</title>
-<desc id="card-desc">&quot;I like building things that don&#x27;t stop at the screen. If software doesn&#x27;t touch the physical world, it remains just an abstraction.&quot; Developer: SURIYEN (6e5tz); Role: AI / Machine Learning &amp; Robotics Developer; Hardware: Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK); Perception: YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV · Scikit-Learn · Gemini API; Stack: Python · PowerShell · Linux · Streamlit · NumPy; Uptime: 1y 2mo on GitHub · 15 public repos; Web: 6e5tz.runs-on.dev</desc>
+<desc id="card-desc">&quot;I like building things that don&#x27;t stop at the screen. If software doesn&#x27;t touch the physical world, it remains just an abstraction.&quot; Developer: SURIYEN (6e5tz); Role: AI / Machine Learning &amp; Robotics Developer; Hardware: Dobot Magician (4-DOF Arm) · Hikrobot Industrial Camera (MVS SDK); Perception: YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV · Scikit-Learn · Gemini API; Stack: Python · PowerShell · Linux · Streamlit · NumPy; Uptime: 1y 2mo on GitHub · 15 public repos</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }
@@ -16,13 +16,13 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 .row { animation: fade .45s ease-out both; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<clipPath id="win"><rect width="1000" height="450" rx="10"/></clipPath>
+<clipPath id="win"><rect width="1000" height="428" rx="10"/></clipPath>
 <g clip-path="url(#win)">
-<rect width="1000" height="450" fill="#1a1b26"/>
+<rect width="1000" height="428" fill="#1a1b26"/>
 <rect width="1000" height="30" fill="#16161e"/>
 <rect y="30" width="1000" height="1" fill="#292e42"/>
 </g>
-<rect x="0.5" y="0.5" width="999" height="449" rx="9.5" fill="none" stroke="#292e42"/>
+<rect x="0.5" y="0.5" width="999" height="427" rx="9.5" fill="none" stroke="#292e42"/>
 <circle cx="18" cy="15" r="5" fill="#f7768e"/>
 <circle cx="35" cy="15" r="5" fill="#e0af68"/>
 <circle cx="52" cy="15" r="5" fill="#9ece6a"/>
@@ -46,6 +46,5 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <g class="row" style="animation-delay:210ms"><text class="k" x="430" y="300">Perception</text><text class="v" x="548" y="300">YOLOv8 · Faster-Whisper (Offline CPU INT8) · OpenCV</text><text class="v" x="548" y="318">Scikit-Learn · Gemini API</text></g>
 <g class="row" style="animation-delay:280ms"><text class="k" x="430" y="340">Stack</text><text class="v" x="548" y="340">Python · PowerShell · Linux · Streamlit · NumPy</text></g>
 <g class="row" style="animation-delay:350ms"><text class="k" x="430" y="362">Uptime</text><text class="v" x="548" y="362">1y 2mo on GitHub · 15 public repos</text></g>
-<g class="row" style="animation-delay:420ms"><text class="k" x="430" y="384">Web</text><text class="v" x="548" y="384">6e5tz.runs-on.dev</text></g>
-<rect x="430" y="412" width="24" height="14" fill="#f7768e"/><rect x="456" y="412" width="24" height="14" fill="#9ece6a"/><rect x="482" y="412" width="24" height="14" fill="#e0af68"/><rect x="508" y="412" width="24" height="14" fill="#7aa2f7"/><rect x="534" y="412" width="24" height="14" fill="#bb9af7"/><rect x="560" y="412" width="24" height="14" fill="#7dcfff"/><rect x="586" y="412" width="24" height="14" fill="#ff9e64"/><rect x="612" y="412" width="24" height="14" fill="#c0caf5"/>
+<rect x="430" y="390" width="24" height="14" fill="#f7768e"/><rect x="456" y="390" width="24" height="14" fill="#9ece6a"/><rect x="482" y="390" width="24" height="14" fill="#e0af68"/><rect x="508" y="390" width="24" height="14" fill="#7aa2f7"/><rect x="534" y="390" width="24" height="14" fill="#bb9af7"/><rect x="560" y="390" width="24" height="14" fill="#7dcfff"/><rect x="586" y="390" width="24" height="14" fill="#ff9e64"/><rect x="612" y="390" width="24" height="14" fill="#c0caf5"/>
 </svg>
