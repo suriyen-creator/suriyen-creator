@@ -88,16 +88,6 @@ def fixture_user() -> dict:
             commit("robot-arm", "2026-11-30T16:10:00", "fix: home position drift", "3333333"),
             commit("dotfiles", "2026-11-29T02:00:00", "tweak fish prompt", "4444444"),
         ],
-        "events": [
-            {"type": "PushEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-29T10:00:00Z", "payload": {}},
-            {"type": "PushEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-29T09:00:00Z", "payload": {}},
-            {"type": "PushEvent", "repo": {"name": "octo/octo"}, "created_at": "2026-11-28T09:00:00Z", "payload": {}},
-            {"type": "IssuesEvent", "repo": {"name": "other/lib"}, "created_at": "2026-11-25T09:00:00Z",
-             "payload": {"action": "opened"}},
-            {"type": "PullRequestEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-24T09:00:00Z",
-             "payload": {"action": "closed", "pull_request": {"merged": True}}},
-            {"type": "DeleteEvent", "repo": {"name": "octo/robot-arm"}, "created_at": "2026-11-23T09:00:00Z", "payload": {}},
-        ],
     }
 
 
@@ -146,25 +136,6 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(gc.readable("#7aa2f7", gc.NIGHT), "#7aa2f7")
         self.assertEqual(gc.readable("#2e7de9", gc.DAY), "#2e7de9")
 
-    def test_summarize_events_groups_and_filters(self):
-        lines = gc.summarize_events(fixture_user()["events"], "octo")
-        self.assertEqual(
-            lines,
-            [
-                ("2026-11-24", "pr merged", "robot-arm", 1),
-                ("2026-11-25", "issue opened", "other/lib", 1),
-                ("2026-11-29", "push", "robot-arm", 2),
-            ],
-        )
-
-    def test_summarize_events_limit_keeps_newest(self):
-        events = [
-            {"type": "WatchEvent", "repo": {"name": f"x/r{i}"}, "created_at": f"2026-11-{20 - i:02d}T00:00:00Z", "payload": {}}
-            for i in range(10)
-        ]
-        lines = gc.summarize_events(events, "octo", limit=3)
-        self.assertEqual([repo for _, _, repo, _ in lines], ["x/r2", "x/r1", "x/r0"])
-
     def test_pick_projects_prefers_pins_and_skips_profile_repo(self):
         user = fixture_user()
         self.assertEqual([r["name"] for r in gc.pick_projects(user)], ["robot-arm", "dotfiles"])
@@ -208,7 +179,7 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         for theme in gc.THEMES:
             cards = gc.render_all(user, config(), theme, TODAY)
-            self.assertEqual(len(cards), 12)
+            self.assertEqual(len(cards), 9)
             for name, svg in cards.items():
                 with self.subTest(card=name):
                     root = ET.fromstring(svg)
@@ -227,7 +198,7 @@ class RenderTests(unittest.TestCase):
     def test_cards_skipped_without_data(self):
         user = fixture_user()
         user["commits"], user["avatarData"] = None, None
-        cards = gc.render_all(user, {"toolbox": {"stack": ["Python"]}}, gc.NIGHT, TODAY)
+        cards = gc.render_all(user, {}, gc.NIGHT, TODAY)
         for skipped in ("clock.svg", "commits.svg", "detect.svg", "fastfetch.svg"):
             self.assertNotIn(skipped, cards)
 
@@ -244,19 +215,14 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn("{uptime}", svg)
 
     def test_user_text_is_escaped(self):
-        svg = gc.profile_card(fixture_user(), gc.NIGHT)
-        self.assertIn("Octo &lt;Cat&gt; &amp; Co", svg)
-        self.assertIn("builds robots that see", svg)
+        svg = gc.fastfetch_card(fixture_user(), {"fortune": ["<q> & a"], "fields": [["Role", "R&D <arms>"]]}, gc.NIGHT, TODAY)
+        self.assertIn("About Octo &lt;Cat&gt; &amp; Co", svg)
+        self.assertIn("R&amp;D &lt;arms&gt;", svg)
+        ET.fromstring(svg)
 
     def test_projects_card_shows_description_line(self):
         svg = gc.projects_card(fixture_user(), gc.NIGHT)
         self.assertIn("# Dobot control with YOLO", svg)
-
-    def test_activity_card_skipped_when_events_unavailable(self):
-        user = fixture_user()
-        user["events"] = None
-        cards = gc.render_all(user, {"toolbox": {"stack": ["Python"]}}, gc.NIGHT, TODAY)
-        self.assertNotIn("activity.svg", cards)
 
 
 if __name__ == "__main__":

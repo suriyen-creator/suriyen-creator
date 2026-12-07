@@ -37,10 +37,6 @@
     [
       "Uptime",
       "{uptime} on GitHub · {repos} public repos"
-    ],
-    [
-      "Web",
-      "6e5tz.runs-on.dev"
     ]
   ]
 }

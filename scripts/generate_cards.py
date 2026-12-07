@@ -4,14 +4,11 @@
 Every card is written twice: NAME.svg (TokyoNight Night) and NAME-light.svg
 (TokyoNight Day), so the README can switch on the viewer's color scheme.
 
-  profile    avatar, name, bio and top languages
   stats      key numbers in a fastfetch-like layout
   streak     all-time total plus current and longest daily streak
   heatmap    contribution calendar for the last year
   languages  language share across public, non-fork repositories
   projects   pinned repositories (or the most recently pushed ones)
-  activity   recent public GitHub events as a log
-  toolbox    tools listed in scripts/toolbox.json
   fastfetch  fortune + fastfetch-style intro from scripts/fastfetch.json
   detect     YOLO-style detection boxes over the avatar (scripts/detections.json)
   clock      commit punchcard: weekday x hour of the user's own commits
@@ -199,15 +196,6 @@ def graphql(token: str, variables: dict, query: str = QUERY, required: bool = Tr
     return payload["data"]["user"]
 
 
-def rest(token: str, path: str) -> object | None:
-    """GET a REST endpoint; None on failure so one flaky endpoint cannot block the other cards."""
-    try:
-        return _request(f"{API}{path}", token)
-    except urllib.error.URLError as err:
-        print(f"warning: GET {path} failed ({err})", file=sys.stderr)
-        return None
-
-
 def fetch(login: str, token: str) -> dict:
     user = graphql(token, {"login": login, "cursor": None})
     repos = user["repositories"]
@@ -219,7 +207,6 @@ def fetch(login: str, token: str) -> dict:
     user["repositories"]["nodes"] = nodes
     user["allDays"] = all_time_days(login, token, user["createdAt"])
     user["avatarData"] = avatar_data_uri(user["avatarUrl"])
-    user["events"] = rest(token, f"/users/{login}/events/public?per_page=100")
     user["commits"] = own_commits(login, token, user["id"])
     return user
 
@@ -368,52 +355,6 @@ def pick_projects(user: dict, limit: int = 6) -> list:
     return [r for r in user["repositories"]["nodes"] if r["name"] != user["login"]][:limit]
 
 
-def _event_kind(event: dict) -> str | None:
-    kind, payload = event.get("type"), event.get("payload") or {}
-    action = payload.get("action", "")
-    if kind == "PushEvent":
-        return "push"
-    if kind == "CreateEvent":
-        return {"repository": "new repo", "branch": "branch", "tag": "tag"}.get(payload.get("ref_type"))
-    if kind == "PullRequestEvent":
-        merged = action == "closed" and (payload.get("pull_request") or {}).get("merged")
-        return "pr merged" if merged else f"pr {action}".strip()
-    if kind == "IssuesEvent":
-        return f"issue {action}".strip()
-    return {
-        "IssueCommentEvent": "comment",
-        "PullRequestReviewEvent": "review",
-        "WatchEvent": "star",
-        "ForkEvent": "fork",
-        "ReleaseEvent": "release",
-        "PublicEvent": "open-sourced",
-    }.get(kind)
-
-
-def summarize_events(events: list, login: str, limit: int = 6) -> list:
-    """Newest `limit` (day, kind, repo, count) groups, returned oldest first like `tail`."""
-    groups: dict[tuple, int] = {}
-    for event in events:
-        repo = (event.get("repo") or {}).get("name", "")
-        kind = _event_kind(event)
-        if not kind or not repo or repo == f"{login}/{login}":
-            continue
-        if repo.startswith(f"{login}/"):
-            repo = repo.split("/", 1)[1]
-        key = (event.get("created_at", "")[:10], kind, repo)
-        groups[key] = groups.get(key, 0) + 1  # dicts keep first-seen (newest) order
-    newest = list(groups.items())[:limit]
-    return [(day, kind, repo, count) for (day, kind, repo), count in reversed(newest)]
-
-
-def load_toolbox(path: Path) -> dict:
-    with path.open(encoding="utf-8") as fh:
-        data = json.load(fh)
-    if not isinstance(data, dict) or not all(isinstance(v, list) for v in data.values()):
-        sys.exit(f"{path} must map category names to lists of tool names")
-    return data
-
-
 def _fmt(day: date) -> str:
     return day.strftime("%b %d")
 
@@ -549,74 +490,7 @@ def prompt(t: Theme, x: int, y: int, command: str) -> str:
     return text + f'\n<rect class="cur" x="{cursor_x}" y="{y - 11}" width="8" height="14" fill="{t.fg_dim}"/>'
 
 
-def chip(t: Theme, x: int, y: int, label: str, dot: str) -> tuple[str, int]:
-    """Rounded tag with a colored dot; y is the top edge. Returns (svg, width)."""
-    w = round(30 + len(label) * 7.4)
-    svg = (
-        f'<g class="chip"><rect x="{x}" y="{y}" width="{w}" height="24" rx="12" fill="{t.bg_dark}" stroke="{t.line}"/>'
-        f'<circle cx="{x + 14}" cy="{y + 12}" r="4" fill="{dot}"/>'
-        f'<text class="c" x="{x + 24}" y="{y + 16}">{escape(label)}</text></g>'
-    )
-    return svg, w
-
-
-CHIP_CSS = ".c {{ font-size: 12px; fill: {fg_dim}; }}\n.chip {{ animation: fade .5s ease-out both; }}"
-
 # ---------------------------------------------------------------- cards
-
-
-def profile_card(user: dict, t: Theme) -> str:
-    width, height = 1000, 196
-    cx, cy, r = 76, 130, 40
-    if user.get("avatarData"):
-        avatar = (
-            f'<clipPath id="av"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
-            f'<image href="{user["avatarData"]}" x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" clip-path="url(#av)"/>'
-        )
-    else:
-        avatar = (
-            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{t.bg_dark}"/>'
-            f'<text x="{cx}" y="{cy + 10}" text-anchor="middle" font-size="28" fill="{t.blue}">{escape(user["login"][0].upper())}</text>'
-        )
-    avatar += f'<circle class="ring" cx="{cx}" cy="{cy}" r="{r + 3}" fill="none" stroke="{t.blue}" stroke-width="2"/>'
-
-    second = f'<tspan fill="{t.blue}">@{escape(user["login"])}</tspan>'
-    bio = _short(user.get("bio") or "", 64)
-    if bio:
-        # Non-breaking spaces: SVG collapses ordinary leading whitespace in a tspan.
-        second += f'<tspan fill="{t.comment}">&#160;&#160;·&#160;&#160;{escape(bio)}</tspan>'
-
-    chips, x = [], 140
-    for lang, _, color in language_totals(user)[:4]:
-        svg, w = chip(t, x, 150, lang, readable(color or t.comment, t))
-        chips.append(svg)
-        x += w + 10
-
-    side = []
-    if user.get("websiteUrl"):
-        site = user["websiteUrl"].split("://", 1)[-1].rstrip("/")
-        side.append(f'<text class="sd" x="976" y="114" text-anchor="end" fill="{t.cyan}">{escape(site)}</text>')
-    if user.get("location"):
-        side.append(f'<text class="sd" x="976" y="140" text-anchor="end" fill="{t.comment}">{escape(user["location"])}</text>')
-
-    body = "\n".join(
-        [
-            prompt(t, 24, 58, "whoami --verbose"),
-            avatar,
-            f'<text class="nm" x="140" y="116">{escape(user.get("name") or user["login"])}</text>',
-            f'<text class="sub" x="140" y="140">{second}</text>',
-            *chips,
-            *side,
-        ]
-    )
-    css = (
-        f".nm {{ font-size: 30px; font-weight: 800; fill: {t.fg}; }}\n.sub, .sd {{ font-size: 13px; }}\n"
-        + CHIP_CSS.format(fg_dim=t.fg_dim)
-        + "\n.ring { animation: pulse 3.2s ease-in-out infinite; }\n@keyframes pulse { 50% { stroke-opacity: .35; } }"
-    )
-    langs = ", ".join(name for name, _, _ in language_totals(user)[:4])
-    desc = f"{user.get('name') or user['login']} (@{user['login']}). {user.get('bio') or ''} Top languages: {langs or 'none yet'}."
-    return window(t, width, height, f"{PROMPT_HOST}: ~", f"GitHub profile of {user['login']}", body, css, desc)
 
 
 def stats_card(user: dict, t: Theme, today: date) -> str:
@@ -826,61 +700,6 @@ def projects_card(user: dict, t: Theme) -> str:
     return window(t, 1000, height, f"{PROMPT_HOST}: ~/projects", f"Projects by {user['login']}", body, css, desc)
 
 
-def activity_card(user: dict, t: Theme) -> str:
-    lines = summarize_events(user.get("events") or [], user["login"])
-    palette = {
-        "push": t.green, "new repo": t.cyan, "branch": t.cyan, "tag": t.cyan,
-        "comment": t.blue, "review": t.blue, "star": t.orange, "fork": t.orange,
-        "release": t.red, "open-sourced": t.red,
-    }
-    rows = []
-    for i, (day, kind, repo, count) in enumerate(lines):
-        y = 92 + i * 24
-        color = palette.get(kind) or (t.magenta if kind.startswith("pr") else t.yellow if kind.startswith("issue") else t.fg_dim)
-        times = f'<tspan fill="{t.comment}">&#160;&#160;×{count}</tspan>' if count > 1 else ""
-        rows.append(
-            f'<g class="row" style="animation-delay:{i * 90}ms">'
-            f'<text class="dt" x="24" y="{y}">[{day}]</text>'
-            f'<text class="k" x="140" y="{y}" fill="{color}">{escape(kind)}</text>'
-            f'<text class="r" x="290" y="{y}">{escape(_short(repo, 60))}{times}</text></g>'
-        )
-    if not rows:
-        rows.append(f'<text class="dt" x="24" y="92">no public activity in the last 90 days</text>')
-    height = 92 + max(len(lines), 1) * 24 + 2
-    body = "\n".join([prompt(t, 24, 58, f"tail -n {len(lines) or 6} ~/.local/share/github/activity.log"), *rows])
-    css = (
-        f".dt {{ font-size: 13px; fill: {t.comment}; }}\n.k {{ font-size: 13px; }}\n"
-        f".r {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}"
-    )
-    desc = "; ".join(f"{day} {kind} {repo}" + (f" x{count}" if count > 1 else "") for day, kind, repo, count in lines)
-    return window(
-        t, 1000, height, f"{PROMPT_HOST}: ~/activity.log", f"Recent public activity of {user['login']}", body, css,
-        desc or "No public activity in the last 90 days.",
-    )
-
-
-def toolbox_card(toolbox: dict, t: Theme) -> str:
-    accents = (t.cyan, t.magenta, t.green, t.yellow, t.orange, t.blue)
-    rows, y = [], 82
-    for i, (category, tools) in enumerate(toolbox.items()):
-        accent = accents[i % len(accents)]
-        rows.append(f'<text class="cat" x="24" y="{y + 16}" fill="{accent}">{escape(category)}/</text>')
-        x = 180
-        for tool in tools:
-            svg, w = chip(t, x, y, tool, accent)
-            if x + w > 976 and x > 180:  # wrap onto the next line
-                y += 32
-                x = 180
-                svg, w = chip(t, x, y, tool, accent)
-            rows.append(svg)
-            x += w + 10
-        y += 36
-    body = "\n".join([prompt(t, 24, 58, "ls ~/toolbox/*"), *rows])
-    css = f".cat {{ font-size: 13px; font-weight: 700; }}\n" + CHIP_CSS.format(fg_dim=t.fg_dim)
-    desc = "; ".join(f"{category}: {', '.join(tools)}" for category, tools in toolbox.items())
-    return window(t, 1000, y + 6, f"{PROMPT_HOST}: ~/toolbox", "Toolbox", body, css, desc)
-
-
 def fastfetch_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
     """fortune + fastfetch: colored ASCII logo on the left, key/value info on the right."""
     parts = [prompt(t, 24, 58, cfg.get("fortune_command", "fortune -s philosophy"))]
@@ -1079,19 +898,15 @@ def commits_card(user: dict, t: Theme) -> str:
 
 
 def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
-    """All cards for one theme. config: {"toolbox": {...}, "fastfetch": {...}|None, "detections": [...]|None}."""
+    """All cards for one theme. config: {"fastfetch": {...}|None, "detections": [...]|None}."""
     cards = {
-        "profile": profile_card(user, t),
         "stats": stats_card(user, t, today),
         "streak": streak_card(user, t, today),
         "heatmap": heatmap_card(user, t),
         "languages": languages_card(user, t),
         "projects": projects_card(user, t),
-        "toolbox": toolbox_card(config["toolbox"], t),
     }
     # A card whose data could not be fetched is skipped, so the last good copy stays in the repo.
-    if user.get("events") is not None:
-        cards["activity"] = activity_card(user, t)
     if user.get("commits") is not None:
         cards["clock"] = clock_card(user, t)
         cards["commits"] = commits_card(user, t)
@@ -1104,7 +919,6 @@ def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str
 
 def load_config(directory: Path) -> dict:
     return {
-        "toolbox": load_toolbox(directory / "toolbox.json"),
         "fastfetch": load_json(directory / "fastfetch.json"),
         "detections": load_json(directory / "detections.json"),
     }
@@ -1115,7 +929,7 @@ def main() -> None:
     parser.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "suriyen-creator"))
     parser.add_argument("--out", default="assets/cards", type=Path)
     parser.add_argument("--config", default=Path(__file__).parent, type=Path,
-                        help="directory with toolbox.json, fastfetch.json and detections.json")
+                        help="directory with fastfetch.json and detections.json")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")

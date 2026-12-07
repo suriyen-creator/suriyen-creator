@@ -38,35 +38,7 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 ---
 
-### Desktop rice gallery
-
-<p align="center">
-  <a href="https://github.com/suriyen-creator/6e5tz_window_rice">
-    <img src="https://raw.githubusercontent.com/suriyen-creator/6e5tz_window_rice/main/screenshots/showcase.png" alt="TokyoNight Desktop Rice Showcase" width="100%" />
-  </a>
-</p>
-
----
-
-### Technical proficiency
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/toolbox-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/toolbox.svg" alt="Toolbox: YOLOv8, Faster-Whisper, OpenCV, Dobot Magician, Python, Streamlit, NumPy, PowerShell, Linux" width="100%" />
-  </picture>
-</p>
-
----
-
 ### GitHub signal
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/profile-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/profile.svg" alt="GitHub profile" width="100%" />
-  </picture>
-</p>
 
 <p align="center">
   <picture>
@@ -134,17 +106,6 @@ role:     Model training, edge vision inference, remote compute via Parsec
 [~] Rust for high-throughput sensor telemetry and CLI tools
 [~] Real-time vision feedback loops on embedded Linux
 ```
-
----
-
-### System activity
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/activity-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/activity.svg" alt="Recent public GitHub activity" width="100%" />
-  </picture>
-</p>
 
 ---
 
