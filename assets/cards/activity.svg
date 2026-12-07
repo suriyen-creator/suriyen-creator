@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="238" viewBox="0 0 1000 238" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">Recent public activity of suriyen-creator</title>
-<desc id="card-desc">2026-11-29 push BUU_autologin; 2026-12-02 branch sekaipop-ai-usage; 2026-12-02 push sekaipop-ai-usage; 2026-12-04 push link-necromancer; 2026-12-03 branch link-necromancer; 2026-12-03 push link-necromancer x3</desc>
+<desc id="card-desc">2026-11-29 push BUU_autologin; 2026-12-02 branch sekaipop-ai-usage; 2026-12-02 push sekaipop-ai-usage; 2026-12-03 branch link-necromancer; 2026-12-03 push link-necromancer x3; 2026-12-04 push link-necromancer x3</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }
@@ -30,7 +30,7 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <g class="row" style="animation-delay:0ms"><text class="dt" x="24" y="92">[2026-11-29]</text><text class="k" x="140" y="92" fill="#9ece6a">push</text><text class="r" x="290" y="92">BUU_autologin</text></g>
 <g class="row" style="animation-delay:90ms"><text class="dt" x="24" y="116">[2026-12-02]</text><text class="k" x="140" y="116" fill="#7dcfff">branch</text><text class="r" x="290" y="116">sekaipop-ai-usage</text></g>
 <g class="row" style="animation-delay:180ms"><text class="dt" x="24" y="140">[2026-12-02]</text><text class="k" x="140" y="140" fill="#9ece6a">push</text><text class="r" x="290" y="140">sekaipop-ai-usage</text></g>
-<g class="row" style="animation-delay:270ms"><text class="dt" x="24" y="164">[2026-12-04]</text><text class="k" x="140" y="164" fill="#9ece6a">push</text><text class="r" x="290" y="164">link-necromancer</text></g>
-<g class="row" style="animation-delay:360ms"><text class="dt" x="24" y="188">[2026-12-03]</text><text class="k" x="140" y="188" fill="#7dcfff">branch</text><text class="r" x="290" y="188">link-necromancer</text></g>
-<g class="row" style="animation-delay:450ms"><text class="dt" x="24" y="212">[2026-12-03]</text><text class="k" x="140" y="212" fill="#9ece6a">push</text><text class="r" x="290" y="212">link-necromancer<tspan fill="#565f89">&#160;&#160;×3</tspan></text></g>
+<g class="row" style="animation-delay:270ms"><text class="dt" x="24" y="164">[2026-12-03]</text><text class="k" x="140" y="164" fill="#7dcfff">branch</text><text class="r" x="290" y="164">link-necromancer</text></g>
+<g class="row" style="animation-delay:360ms"><text class="dt" x="24" y="188">[2026-12-03]</text><text class="k" x="140" y="188" fill="#9ece6a">push</text><text class="r" x="290" y="188">link-necromancer<tspan fill="#565f89">&#160;&#160;×3</tspan></text></g>
+<g class="row" style="animation-delay:450ms"><text class="dt" x="24" y="212">[2026-12-04]</text><text class="k" x="140" y="212" fill="#9ece6a">push</text><text class="r" x="290" y="212">link-necromancer<tspan fill="#565f89">&#160;&#160;×3</tspan></text></g>
 </svg>

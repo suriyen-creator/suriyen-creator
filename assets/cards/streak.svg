@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="495" height="195" viewBox="0 0 495 195" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">Contribution streaks for suriyen-creator</title>
-<desc id="card-desc">372 contributions in total, current streak 4 days, longest streak 4 days.</desc>
+<desc id="card-desc">372 contributions in total, current streak 0 days, longest streak 4 days.</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }
@@ -29,6 +29,6 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <rect class="cur" x="336" y="47" width="8" height="14" fill="#a9b1d6"/>
 <rect x="169" y="82" width="1" height="96" fill="#292e42"/><rect x="327" y="82" width="1" height="96" fill="#292e42"/>
 <g class="col" style="animation-delay:0ms"><text class="big" x="90" y="120" text-anchor="middle" fill="#7aa2f7">372</text><text class="lb" x="90" y="146" text-anchor="middle" fill="#7aa2f7">contributions</text><text class="dt" x="90" y="170" text-anchor="middle">Sep 14 2025 - now</text></g>
-<g class="col" style="animation-delay:120ms"><text class="big" x="248" y="120" text-anchor="middle" fill="#bb9af7">4</text><text class="lb" x="248" y="146" text-anchor="middle" fill="#bb9af7">current streak</text><text class="dt" x="248" y="170" text-anchor="middle">Dec 02 - Dec 05</text></g>
+<g class="col" style="animation-delay:120ms"><text class="big" x="248" y="120" text-anchor="middle" fill="#bb9af7">0</text><text class="lb" x="248" y="146" text-anchor="middle" fill="#bb9af7">current streak</text><text class="dt" x="248" y="170" text-anchor="middle">last: Dec 05</text></g>
 <g class="col" style="animation-delay:240ms"><text class="big" x="406" y="120" text-anchor="middle" fill="#7dcfff">4</text><text class="lb" x="406" y="146" text-anchor="middle" fill="#7dcfff">longest streak</text><text class="dt" x="406" y="170" text-anchor="middle">Oct 14 - Oct 17</text></g>
 </svg>
