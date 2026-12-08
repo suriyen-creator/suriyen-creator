@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="180" viewBox="0 0 1000 180" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">Top languages for suriyen-creator</title>
-<desc id="card-desc">Python 53.8%, TypeScript 15.9%, PowerShell 11.0%, C# 6.0%, CSS 3.1%, JavaScript 3.0%, HTML 2.8%, Other 4.4%</desc>
+<desc id="card-desc">Python 53.6%, TypeScript 16.0%, PowerShell 11.0%, C# 6.0%, CSS 3.1%, JavaScript 3.0%, HTML 2.8%, Other 4.5%</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #848cb5; }
@@ -27,13 +27,13 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <text class="tb" x="500" y="19" text-anchor="middle">suriyen@workstation: ~/languages</text>
 <text class="p" x="24" y="58"><tspan fill="#587539">suriyen@workstation</tspan><tspan fill="#3760bf">:</tspan><tspan fill="#2e7de9">~</tspan><tspan fill="#3760bf">$ linguist --by-bytes --top 7</tspan></text>
 <rect class="cur" x="414" y="47" width="8" height="14" fill="#6172b0"/>
-<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="512.56" height="10" fill="#3572A5"/><rect x="536.56" y="76" width="151.66" height="10" fill="#3178c6"/><rect x="688.21" y="76" width="104.71" height="10" fill="#012456"/><rect x="792.93" y="76" width="56.89" height="10" fill="#7355dd"/><rect x="849.82" y="76" width="29.05" height="10" fill="#663399"/><rect x="878.87" y="76" width="28.37" height="10" fill="#8a7f33"/><rect x="907.23" y="76" width="26.48" height="10" fill="#e34c26"/><rect x="933.71" y="76" width="42.29" height="10" fill="#848cb5"/></g>
-<circle cx="29" cy="114" r="5" fill="#3572A5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">53.8%</text>
-<circle cx="267" cy="114" r="5" fill="#3178c6"/><text class="n" x="280" y="118">TypeScript</text><text class="pc" x="476" y="118" text-anchor="end">15.9%</text>
+<clipPath id="bar"><rect x="24" y="76" width="952" height="10" rx="5"/></clipPath><g class="grow" clip-path="url(#bar)"><rect x="24.00" y="76" width="510.61" height="10" fill="#3572A5"/><rect x="534.61" y="76" width="152.33" height="10" fill="#3178c6"/><rect x="686.94" y="76" width="105.18" height="10" fill="#012456"/><rect x="792.12" y="76" width="57.14" height="10" fill="#7355dd"/><rect x="849.26" y="76" width="29.18" height="10" fill="#663399"/><rect x="878.44" y="76" width="28.49" height="10" fill="#8a7f33"/><rect x="906.93" y="76" width="26.60" height="10" fill="#e34c26"/><rect x="933.53" y="76" width="42.47" height="10" fill="#848cb5"/></g>
+<circle cx="29" cy="114" r="5" fill="#3572A5"/><text class="n" x="42" y="118">Python</text><text class="pc" x="238" y="118" text-anchor="end">53.6%</text>
+<circle cx="267" cy="114" r="5" fill="#3178c6"/><text class="n" x="280" y="118">TypeScript</text><text class="pc" x="476" y="118" text-anchor="end">16.0%</text>
 <circle cx="505" cy="114" r="5" fill="#012456"/><text class="n" x="518" y="118">PowerShell</text><text class="pc" x="714" y="118" text-anchor="end">11.0%</text>
 <circle cx="743" cy="114" r="5" fill="#7355dd"/><text class="n" x="756" y="118">C#</text><text class="pc" x="952" y="118" text-anchor="end">6.0%</text>
 <circle cx="29" cy="142" r="5" fill="#663399"/><text class="n" x="42" y="146">CSS</text><text class="pc" x="238" y="146" text-anchor="end">3.1%</text>
 <circle cx="267" cy="142" r="5" fill="#8a7f33"/><text class="n" x="280" y="146">JavaScript</text><text class="pc" x="476" y="146" text-anchor="end">3.0%</text>
 <circle cx="505" cy="142" r="5" fill="#e34c26"/><text class="n" x="518" y="146">HTML</text><text class="pc" x="714" y="146" text-anchor="end">2.8%</text>
-<circle cx="743" cy="142" r="5" fill="#848cb5"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">4.4%</text>
+<circle cx="743" cy="142" r="5" fill="#848cb5"/><text class="n" x="756" y="146">Other</text><text class="pc" x="952" y="146" text-anchor="end">4.5%</text>
 </svg>
