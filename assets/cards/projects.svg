@@ -4,6 +4,7 @@
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #565f89; }
+.hd { font-size: 11px; font-weight: 700; letter-spacing: 2px; }
 .p { font-size: 13px; fill: #c0caf5; }
 .cur { animation: blink 1.1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
