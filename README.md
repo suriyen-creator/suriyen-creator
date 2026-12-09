@@ -18,7 +18,8 @@
 
 ---
 
-### Workstations
+<details>
+<summary><b>Workstations</b> · CachyOS laptop + Windows desktop</summary>
 
 ```text
 bestz@ideapad:~$ fastfetch --brief
@@ -36,6 +37,8 @@ hardware: AMD Ryzen 5 5600X (12) · NVIDIA RTX 3070 (8 GB) · 32 GB RAM
 role:     Model training, edge vision inference, remote compute via Parsec
 ```
 
+</details>
+
 ---
 
 ### GitHub signal
@@ -43,18 +46,7 @@ role:     Model training, edge vision inference, remote compute via Parsec
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap.svg" alt="Contribution heatmap" width="100%" />
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/stats-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/stats.svg" alt="GitHub stats" width="49%" />
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/streak-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/streak.svg" alt="Contribution streak" width="49%" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap.svg" alt="Contribution heatmap with streaks, commits, pull requests and stars" width="100%" />
   </picture>
 </p>
 
@@ -76,13 +68,6 @@ role:     Model training, edge vision inference, remote compute via Parsec
   </picture>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/commits-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/commits.svg" alt="Latest commits across public repositories" width="100%" />
-  </picture>
-</p>
-
 ---
 
 ### Projects
@@ -98,7 +83,8 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 ---
 
-### Exploring and roadmap
+<details>
+<summary><b>Exploring and roadmap</b> · ROS 2, edge AI, Rust, embedded vision</summary>
 
 ```text
 [~] ROS 2 (Robot Operating System) nodes for articulated robot arms
@@ -106,6 +92,8 @@ role:     Model training, edge vision inference, remote compute via Parsec
 [~] Rust for high-throughput sensor telemetry and CLI tools
 [~] Real-time vision feedback loops on embedded Linux
 ```
+
+</details>
 
 ---
 

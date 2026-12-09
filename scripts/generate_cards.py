@@ -4,15 +4,12 @@
 Every card is written twice: NAME.svg (TokyoNight Night) and NAME-light.svg
 (TokyoNight Day), so the README can switch on the viewer's color scheme.
 
-  stats      key numbers in a fastfetch-like layout
-  streak     all-time total plus current and longest daily streak
-  heatmap    contribution calendar for the last year
+  heatmap    contribution calendar for the last year, streaks and key totals
   languages  language share across public, non-fork repositories
   projects   pinned repositories (or the most recently pushed ones)
   fastfetch  fortune + fastfetch-style intro from scripts/fastfetch.json
   detect     YOLO-style detection boxes over the avatar (scripts/detections.json)
   clock      commit punchcard: weekday x hour of the user's own commits
-  commits    latest commit messages across public repositories
 
 Standard library only. Needs a token in GITHUB_TOKEN or GH_TOKEN;
 the Actions-provided token is enough for public data.
@@ -30,7 +27,6 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-import re
 from datetime import date, datetime, timedelta, timezone
 from html import escape
 from pathlib import Path
@@ -396,22 +392,6 @@ def chronotype(grid: list[list[int]]) -> tuple[str, int, int, int] | None:
     return label, round(100 * share / total), start, end % 24
 
 
-def recent_commits(commits: list, login: str, limit: int = 6) -> list:
-    """Newest commits outside the profile repository."""
-    return [c for c in commits if c["repo"] != login][:limit]
-
-
-COMMIT_TYPE = re.compile(r"^(\w+)(\([^)]*\))?!?:\s")
-COMMIT_TYPES = {"feat", "fix", "docs", "chore", "refactor", "perf", "test", "style", "build", "ci", "revert"}
-
-
-def commit_type(message: str) -> str | None:
-    """Conventional-commit type ('feat', 'fix', ...) or None for any other message."""
-    match = COMMIT_TYPE.match(message)
-    kind = match.group(1).lower() if match else None
-    return kind if kind in COMMIT_TYPES else None
-
-
 def _indent(text: str, font_size: int) -> float:
     """Leading spaces as an x offset: renderers may drop leading (even non-breaking) spaces."""
     return round((len(text) - len(text.lstrip(" "))) * font_size * 0.6, 1)
@@ -493,76 +473,8 @@ def prompt(t: Theme, x: int, y: int, command: str) -> str:
 # ---------------------------------------------------------------- cards
 
 
-def stats_card(user: dict, t: Theme, today: date) -> str:
-    repos = user["repositories"]
-    contrib = user["contributionsCollection"]
-    left = [
-        ("stars", sum(r["stargazerCount"] for r in repos["nodes"])),
-        ("commits (1y)", contrib["totalCommitContributions"]),
-        ("pull requests", user["pullRequests"]["totalCount"]),
-        ("issues", user["issues"]["totalCount"]),
-    ]
-    right = [
-        ("contribs (1y)", contrib["contributionCalendar"]["totalContributions"]),
-        ("public repos", repos["totalCount"]),
-        ("followers", user["followers"]["totalCount"]),
-        ("uptime", uptime(user["createdAt"], today)),
-    ]
-    rows = []
-    for col, (items, x_label, x_value, color) in enumerate(((left, 24, 228, t.cyan), (right, 268, 471, t.magenta))):
-        for i, (label, value) in enumerate(items):
-            y = 92 + i * 26
-            rows.append(
-                f'<g class="row" style="animation-delay:{(col * 4 + i) * 70}ms">'
-                f'<text class="k" x="{x_label}" y="{y}" fill="{color}">{escape(label)}</text>'
-                f'<text class="v" x="{x_value}" y="{y}" text-anchor="end">{escape(str(value))}</text></g>'
-            )
-    body = "\n".join([prompt(t, 24, 58, "ghfetch --stats"), *rows])
-    css = (
-        f".k {{ font-size: 13px; }}\n.v {{ font-size: 14px; font-weight: 700; fill: {t.fg}; }}\n"
-        ".row { animation: fade .45s ease-out both; }"
-    )
-    desc = ", ".join(f"{label}: {value}" for label, value in left + right)
-    return window(t, 495, 195, f"{PROMPT_HOST}: ~/stats", f"GitHub stats for {user['login']}", body, css, desc)
-
-
-def streak_card(user: dict, t: Theme, today: date) -> str:
-    s = compute_streaks(user["allDays"], today)
-    current_sub = (
-        f"{_fmt(s['current_range'][0])} - {_fmt(s['current_range'][1])}"
-        if s["current_range"]
-        else (f"last: {_fmt(s['last'])}" if s["last"] else "-")
-    )
-    columns = [
-        (s["total"], "contributions", t.blue, f"{s['first'].strftime('%b %d %Y')} - now" if s["first"] else "no activity yet"),
-        (s["current"], "current streak", t.magenta, current_sub),
-        (
-            s["longest"],
-            "longest streak",
-            t.cyan,
-            f"{_fmt(s['longest_range'][0])} - {_fmt(s['longest_range'][1])}" if s["longest_range"] else "-",
-        ),
-    ]
-    parts = []
-    for i, (value, label, color, sub) in enumerate(columns):
-        x = 90 + i * 158
-        parts.append(
-            f'<g class="col" style="animation-delay:{i * 120}ms">'
-            f'<text class="big" x="{x}" y="120" text-anchor="middle" fill="{color}">{value}</text>'
-            f'<text class="lb" x="{x}" y="146" text-anchor="middle" fill="{color}">{label}</text>'
-            f'<text class="dt" x="{x}" y="170" text-anchor="middle">{escape(sub)}</text></g>'
-        )
-    dividers = "".join(f'<rect x="{x}" y="82" width="1" height="96" fill="{t.line}"/>' for x in (169, 327))
-    body = "\n".join([prompt(t, 24, 58, "streak --all-time"), dividers, *parts])
-    css = (
-        ".big { font-size: 32px; font-weight: 800; }\n.lb { font-size: 12px; }\n"
-        f".dt {{ font-size: 11px; fill: {t.comment}; }}\n.col {{ animation: fade .5s ease-out both; }}"
-    )
-    desc = f"{s['total']} contributions in total, current streak {s['current']} days, longest streak {s['longest']} days."
-    return window(t, 495, 195, f"{PROMPT_HOST}: ~/streak", f"Contribution streaks for {user['login']}", body, css, desc)
-
-
-def heatmap_card(user: dict, t: Theme) -> str:
+def heatmap_card(user: dict, t: Theme, today: date) -> str:
+    """Contribution calendar for the last year, with streaks and key totals underneath."""
     calendar = user["contributionsCollection"]["contributionCalendar"]
     weeks = calendar["weeks"]
     cell, step, x0, y0 = 13, 17, 64, 100
@@ -593,6 +505,26 @@ def heatmap_card(user: dict, t: Theme) -> str:
     summary = f"{calendar['totalContributions']} contributions in the last year"
     if best and best["contributionCount"]:
         summary += f"  ·  busiest day {_fmt(date.fromisoformat(best['date']))} ({best['contributionCount']})"
+    # Totals row (formerly the separate stats and streak cards).
+    streaks = compute_streaks(user["allDays"], today)
+    stats = [
+        (streaks["total"], "all-time contribs", t.blue),
+        (streaks["current"], "current streak", t.magenta),
+        (streaks["longest"], "longest streak", t.cyan),
+        (user["contributionsCollection"]["totalCommitContributions"], "commits (1y)", t.green),
+        (user["pullRequests"]["totalCount"], "pull requests", t.yellow),
+        (sum(r["stargazerCount"] for r in user["repositories"]["nodes"]), "stars", t.orange),
+    ]
+    rule_y, row_y = footer_y + 20, footer_y + 54
+    col = (width - 48) / len(stats)
+    figures = [f'<rect x="24" y="{rule_y}" width="{width - 48}" height="1" fill="{t.line}"/>']
+    for i, (value, label, color) in enumerate(stats):
+        cx = 24 + col * (i + 0.5)
+        figures.append(
+            f'<g class="fig" style="animation-delay:{600 + i * 90}ms">'
+            f'<text class="fv" x="{cx:.1f}" y="{row_y}" text-anchor="middle" fill="{color}">{value}</text>'
+            f'<text class="fl" x="{cx:.1f}" y="{row_y + 18}" text-anchor="middle">{label}</text></g>'
+        )
     legend_x = width - 24 - (5 * step + 34)
     legend = (
         f'<text class="m" x="{legend_x - 8}" y="{footer_y}" text-anchor="end">less</text>'
@@ -610,15 +542,18 @@ def heatmap_card(user: dict, t: Theme) -> str:
             *groups,
             f'<text class="s" x="24" y="{footer_y}">{escape(summary)}</text>',
             legend,
+            *figures,
         ]
     )
     css = (
         f".m {{ font-size: 11px; fill: {t.comment}; }}\n.s {{ font-size: 12px; fill: {t.fg_dim}; }}\n"
-        ".wk { animation: fade .5s ease-out both; }"
+        ".wk, .fig { animation: fade .5s ease-out both; }\n"
+        ".fv { font-size: 22px; font-weight: 800; }\n"
+        f".fl {{ font-size: 11px; fill: {t.comment}; }}"
     )
+    desc = summary.replace("  ·  ", ", ") + ". " + ", ".join(f"{label}: {value}" for value, label, _ in stats) + "."
     return window(
-        t, width, footer_y + 22, f"{PROMPT_HOST}: ~/contributions", f"Contribution heatmap for {user['login']}", body, css,
-        summary.replace("  ·  ", ", ") + ".",
+        t, width, row_y + 40, f"{PROMPT_HOST}: ~/contributions", f"Contributions of {user['login']}", body, css, desc,
     )
 
 
@@ -863,53 +798,16 @@ def clock_card(user: dict, t: Theme) -> str:
     )
 
 
-def commits_card(user: dict, t: Theme) -> str:
-    """`git log --oneline` across public repos: sha, repo, conventional type and message."""
-    commits = recent_commits(user.get("commits") or [], user["login"])
-    palette = {"feat": t.green, "fix": t.red, "docs": t.blue, "refactor": t.magenta, "perf": t.orange, "test": t.yellow, "style": t.cyan}
-    rows = []
-    for i, c in enumerate(commits):
-        y = 92 + i * 24
-        msg = _short(c["msg"], max(24, 96 - len(c["repo"])))
-        kind = commit_type(msg)
-        if kind:
-            prefix, rest = msg.split(":", 1)
-            message = (
-                f'<tspan dx="8" fill="{palette.get(kind, t.comment)}">{escape(prefix)}:</tspan>'
-                f'<tspan dx="8" fill="{t.fg}">{escape(rest.strip())}</tspan>'
-            )
-        else:
-            message = f'<tspan dx="8" fill="{t.fg}">{escape(msg)}</tspan>'
-        when = c["at"].astimezone(TIMEZONE).strftime("%b %d %H:%M")
-        rows.append(
-            f'<g class="row" style="animation-delay:{i * 90}ms"><text class="r" x="24" y="{y}">'
-            f'<tspan fill="{t.yellow}">{escape(c["sha"])}</tspan><tspan dx="8" fill="{t.cyan}">({escape(c["repo"])})</tspan>'
-            f'{message}</text><text class="dt" x="976" y="{y}" text-anchor="end">{when}</text></g>'
-        )
-    if not rows:
-        rows.append(f'<text class="dt" x="24" y="92">no commits in public repositories this year</text>')
-    height = 92 + max(len(commits), 1) * 24 + 2
-    css = f".r {{ font-size: 13px; }}\n.dt {{ font-size: 12px; fill: {t.comment}; }}\n.row {{ animation: fade .45s ease-out both; }}"
-    desc = "; ".join(f"{c['repo']}: {c['msg']}" for c in commits) or "No commits in public repositories this year."
-    return window(
-        t, 1000, height, f"{PROMPT_HOST}: ~/git", f"Latest commits by {user['login']}",
-        "\n".join([prompt(t, 24, 58, f"git log --all --oneline -n {len(commits) or 6}"), *rows]), css, desc,
-    )
-
-
 def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
     """All cards for one theme. config: {"fastfetch": {...}|None, "detections": [...]|None}."""
     cards = {
-        "stats": stats_card(user, t, today),
-        "streak": streak_card(user, t, today),
-        "heatmap": heatmap_card(user, t),
+        "heatmap": heatmap_card(user, t, today),
         "languages": languages_card(user, t),
         "projects": projects_card(user, t),
     }
     # A card whose data could not be fetched is skipped, so the last good copy stays in the repo.
     if user.get("commits") is not None:
         cards["clock"] = clock_card(user, t)
-        cards["commits"] = commits_card(user, t)
     if config.get("fastfetch"):
         cards["fastfetch"] = fastfetch_card(user, config["fastfetch"], t, today)
     if config.get("detections") and user.get("avatarData"):

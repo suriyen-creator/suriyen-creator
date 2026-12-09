@@ -157,16 +157,6 @@ class CommitTests(unittest.TestCase):
         self.assertEqual((label, pct, start, end), ("night owl", 80, 23, 5))
         self.assertIsNone(gc.chronotype([[0] * 24 for _ in range(7)]))
 
-    def test_recent_commits_skips_profile_repo_and_limits(self):
-        picked = gc.recent_commits(fixture_user()["commits"], "octo", limit=2)
-        self.assertEqual([c["sha"] for c in picked], ["1111111", "3333333"])
-
-    def test_commit_type(self):
-        self.assertEqual(gc.commit_type("feat(arm)!: drop python 3.8"), "feat")
-        self.assertEqual(gc.commit_type("Fix: typo"), "fix")
-        self.assertIsNone(gc.commit_type("update readme: wording"))
-        self.assertIsNone(gc.commit_type("Kiro: tasks 1-4"))
-
     def test_detection_summary_and_wrap(self):
         dets = [{"label": "face"}, {"label": "hand"}, {"label": "hand"}]
         self.assertEqual(gc.detection_summary(dets), "1 face, 2 hands")
@@ -179,7 +169,7 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         for theme in gc.THEMES:
             cards = gc.render_all(user, config(), theme, TODAY)
-            self.assertEqual(len(cards), 9)
+            self.assertEqual(len(cards), 6)
             for name, svg in cards.items():
                 with self.subTest(card=name):
                     root = ET.fromstring(svg)
@@ -199,14 +189,15 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         user["commits"], user["avatarData"] = None, None
         cards = gc.render_all(user, {}, gc.NIGHT, TODAY)
-        for skipped in ("clock.svg", "commits.svg", "detect.svg", "fastfetch.svg"):
+        for skipped in ("clock.svg", "detect.svg", "fastfetch.svg"):
             self.assertNotIn(skipped, cards)
 
-    def test_commits_card_escapes_and_colors_types(self):
-        svg = gc.commits_card(fixture_user(), gc.NIGHT)
-        self.assertIn("add &lt;gripper&gt; &amp; suction", svg)
-        self.assertIn(f'<tspan dx="8" fill="{gc.NIGHT.green}">feat(arm):</tspan>', svg)
-        self.assertNotIn("docs: profile", svg)  # profile repo is left out
+    def test_heatmap_card_includes_totals_row(self):
+        svg = gc.heatmap_card(fixture_user(), gc.NIGHT, TODAY)
+        root = ET.fromstring(svg)
+        labels = [el.text for el in root.iter(f"{SVG_NS}text") if el.get("class") == "fl"]
+        self.assertEqual(labels, ["all-time contribs", "current streak", "longest streak", "commits (1y)", "pull requests", "stars"])
+        self.assertIn("commits (1y): 42", root.findtext(f"{SVG_NS}desc"))
 
     def test_fastfetch_card_fills_placeholders(self):
         cfg = {"fortune": ["hi"], "ascii": ["/\\"], "fields": [["Uptime", "{uptime} · {repos} repos"]]}
