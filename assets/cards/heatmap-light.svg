@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="263" viewBox="0 0 1000 263" role="img" aria-labelledby="card-title card-desc">
-<title id="card-title">Contribution heatmap for suriyen-creator</title>
-<desc id="card-desc">367 contributions in the last year, busiest day Dec 03 (40).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="335" viewBox="0 0 1000 335" role="img" aria-labelledby="card-title card-desc">
+<title id="card-title">Contributions of suriyen-creator</title>
+<desc id="card-desc">368 contributions in the last year, busiest day Dec 03 (40). all-time contribs: 387, current streak: 3, longest streak: 4, commits (1y): 155, pull requests: 3, stars: 2.</desc>
 <style>
 text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberation Mono',Menlo,monospace; }
 .tb { font-size: 12px; fill: #848cb5; }
@@ -10,16 +10,18 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .m { font-size: 11px; fill: #848cb5; }
 .s { font-size: 12px; fill: #6172b0; }
-.wk { animation: fade .5s ease-out both; }
+.wk, .fig { animation: fade .5s ease-out both; }
+.fv { font-size: 22px; font-weight: 800; }
+.fl { font-size: 11px; fill: #848cb5; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
-<clipPath id="win"><rect width="1000" height="263" rx="10"/></clipPath>
+<clipPath id="win"><rect width="1000" height="335" rx="10"/></clipPath>
 <g clip-path="url(#win)">
-<rect width="1000" height="263" fill="#e1e2e7"/>
+<rect width="1000" height="335" fill="#e1e2e7"/>
 <rect width="1000" height="30" fill="#d0d5e3"/>
 <rect y="30" width="1000" height="1" fill="#c4c8da"/>
 </g>
-<rect x="0.5" y="0.5" width="999" height="262" rx="9.5" fill="none" stroke="#c4c8da"/>
+<rect x="0.5" y="0.5" width="999" height="334" rx="9.5" fill="none" stroke="#c4c8da"/>
 <circle cx="18" cy="15" r="5" fill="#f52a65"/>
 <circle cx="35" cy="15" r="5" fill="#8c6c3e"/>
 <circle cx="52" cy="15" r="5" fill="#587539"/>
@@ -92,7 +94,14 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <g class="wk" style="animation-delay:686ms"><rect x="897" y="100" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-15: 0</title></rect><rect x="897" y="117" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-16: 0</title></rect><rect x="897" y="134" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-11-17: 1</title></rect><rect x="897" y="151" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-18: 0</title></rect><rect x="897" y="168" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-19: 0</title></rect><rect x="897" y="185" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-20: 0</title></rect><rect x="897" y="202" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-21: 0</title></rect></g>
 <g class="wk" style="animation-delay:700ms"><rect x="914" y="100" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-22: 0</title></rect><rect x="914" y="117" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-23: 0</title></rect><rect x="914" y="134" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-11-24: 1</title></rect><rect x="914" y="151" width="13" height="13" rx="3" fill="#6f9cec"><title>2026-11-25: 19</title></rect><rect x="914" y="168" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-11-26: 1</title></rect><rect x="914" y="185" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-27: 0</title></rect><rect x="914" y="202" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-28: 0</title></rect></g>
 <g class="wk" style="animation-delay:714ms"><rect x="931" y="100" width="13" height="13" rx="3" fill="#6f9cec"><title>2026-11-29: 17</title></rect><rect x="931" y="117" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-11-30: 0</title></rect><rect x="931" y="134" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-12-01: 0</title></rect><rect x="931" y="151" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-02: 2</title></rect><rect x="931" y="168" width="13" height="13" rx="3" fill="#1d4fa8"><title>2026-12-03: 40</title></rect><rect x="931" y="185" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-04: 7</title></rect><rect x="931" y="202" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-05: 3</title></rect></g>
-<g class="wk" style="animation-delay:728ms"><rect x="948" y="100" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-12-06: 0</title></rect><rect x="948" y="117" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-07: 7</title></rect><rect x="948" y="134" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-08: 7</title></rect></g>
-<text class="s" x="24" y="241">367 contributions in the last year  ·  busiest day Dec 03 (40)</text>
+<g class="wk" style="animation-delay:728ms"><rect x="948" y="100" width="13" height="13" rx="3" fill="#d3d6e4"><title>2026-12-06: 0</title></rect><rect x="948" y="117" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-07: 7</title></rect><rect x="948" y="134" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-08: 7</title></rect><rect x="948" y="151" width="13" height="13" rx="3" fill="#aac0f0"><title>2026-12-09: 1</title></rect></g>
+<text class="s" x="24" y="241">368 contributions in the last year  ·  busiest day Dec 03 (40)</text>
 <text class="m" x="849" y="241" text-anchor="end">less</text><rect x="857" y="230" width="13" height="13" rx="3" fill="#d3d6e4"/><rect x="874" y="230" width="13" height="13" rx="3" fill="#aac0f0"/><rect x="891" y="230" width="13" height="13" rx="3" fill="#6f9cec"/><rect x="908" y="230" width="13" height="13" rx="3" fill="#2e7de9"/><rect x="925" y="230" width="13" height="13" rx="3" fill="#1d4fa8"/><text class="m" x="946" y="241">more</text>
+<rect x="24" y="261" width="952" height="1" fill="#c4c8da"/>
+<g class="fig" style="animation-delay:600ms"><text class="fv" x="103.3" y="295" text-anchor="middle" fill="#2e7de9">387</text><text class="fl" x="103.3" y="313" text-anchor="middle">all-time contribs</text></g>
+<g class="fig" style="animation-delay:690ms"><text class="fv" x="262.0" y="295" text-anchor="middle" fill="#9854f1">3</text><text class="fl" x="262.0" y="313" text-anchor="middle">current streak</text></g>
+<g class="fig" style="animation-delay:780ms"><text class="fv" x="420.7" y="295" text-anchor="middle" fill="#007197">4</text><text class="fl" x="420.7" y="313" text-anchor="middle">longest streak</text></g>
+<g class="fig" style="animation-delay:870ms"><text class="fv" x="579.3" y="295" text-anchor="middle" fill="#587539">155</text><text class="fl" x="579.3" y="313" text-anchor="middle">commits (1y)</text></g>
+<g class="fig" style="animation-delay:960ms"><text class="fv" x="738.0" y="295" text-anchor="middle" fill="#8c6c3e">3</text><text class="fl" x="738.0" y="313" text-anchor="middle">pull requests</text></g>
+<g class="fig" style="animation-delay:1050ms"><text class="fv" x="896.7" y="295" text-anchor="middle" fill="#b15c00">2</text><text class="fl" x="896.7" y="313" text-anchor="middle">stars</text></g>
 </svg>
