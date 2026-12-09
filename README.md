@@ -64,7 +64,7 @@ role:     Model training, edge vision inference, remote compute via Parsec
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock.svg" alt="Commit punchcard: commits by weekday and hour (UTC+7)" width="100%" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock.svg" alt="Commit radar: commits by weekday and hour (UTC+7)" width="100%" />
   </picture>
 </p>
 

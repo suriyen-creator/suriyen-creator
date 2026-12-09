@@ -157,6 +157,19 @@ class CommitTests(unittest.TestCase):
         self.assertEqual((label, pct, start, end), ("night owl", 80, 23, 5))
         self.assertIsNone(gc.chronotype([[0] * 24 for _ in range(7)]))
 
+    def test_now_training_skips_profile_repo_and_marks_active_days(self):
+        status = gc.now_training(fixture_user()["commits"], "octo", TODAY)
+        self.assertEqual(status["repo"], "robot-arm")
+        # robot-arm commits: Dec 3 01:30 and Nov 30 23:10 local; window is Nov 27..Dec 3.
+        self.assertEqual(status["days"], [False, False, False, True, False, False, True])
+        self.assertIsNone(gc.now_training([commit("octo", "2026-12-01T00:00:00", "x")], "octo", TODAY))
+
+    def test_arm_ik_round_trips_through_fk(self):
+        for dx, dy in ((-150, -60), (30, -100), (-90, -20)):
+            x, y = gc.arm_fk(*gc.arm_ik(dx, dy, 104, 100), 104, 100)
+            self.assertAlmostEqual(x, dx, places=6)
+            self.assertAlmostEqual(y, dy, places=6)
+
     def test_detection_summary_and_wrap(self):
         dets = [{"label": "face"}, {"label": "hand"}, {"label": "hand"}]
         self.assertEqual(gc.detection_summary(dets), "1 face, 2 hands")

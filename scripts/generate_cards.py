@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 import os
 import sys
 import urllib.error
@@ -397,6 +398,17 @@ def _indent(text: str, font_size: int) -> float:
     return round((len(text) - len(text.lstrip(" "))) * font_size * 0.6, 1)
 
 
+def now_training(commits: list, login: str, today: date) -> dict | None:
+    """Repo of the newest commit (profile repo excluded) and which of the last 7 local days it got commits."""
+    own = [c for c in commits if c["repo"] != login]
+    if not own:
+        return None
+    repo = own[0]["repo"]
+    active = {c["at"].astimezone(TIMEZONE).date() for c in own if c["repo"] == repo}
+    days = [today - timedelta(days=6 - d) in active for d in range(7)]
+    return {"repo": repo, "days": days, "last": own[0]["at"]}
+
+
 def detection_summary(detections: list) -> str:
     """'1 developer, 1 face, 2 hands' in first-seen order, like the Ultralytics log line."""
     counts: dict[str, int] = {}
@@ -416,6 +428,20 @@ def wrap_list(value: str, limit: int, sep: str = " · ") -> list[str]:
     return lines
 
 
+def arm_ik(dx: float, dy: float, l1: float, l2: float) -> tuple[float, float]:
+    """Two-link planar inverse kinematics in screen coordinates (y down): (shoulder, elbow) in degrees."""
+    c = (dx * dx + dy * dy - l1 * l1 - l2 * l2) / (2 * l1 * l2)
+    elbow = math.acos(max(-1.0, min(1.0, c)))
+    shoulder = math.atan2(dy, dx) - math.atan2(l2 * math.sin(elbow), l1 + l2 * math.cos(elbow))
+    return math.degrees(shoulder), math.degrees(elbow)
+
+
+def arm_fk(shoulder: float, elbow: float, l1: float, l2: float) -> tuple[float, float]:
+    """End-effector offset from the base for joint angles in degrees."""
+    a, b = math.radians(shoulder), math.radians(shoulder + elbow)
+    return l1 * math.cos(a) + l2 * math.cos(b), l1 * math.sin(a) + l2 * math.sin(b)
+
+
 def mix(a: str, b: str, f: float) -> str:
     return "#{:02x}{:02x}{:02x}".format(*(round(x + (y - x) * f) for x, y in zip(_rgb(a), _rgb(b))))
 
@@ -423,18 +449,23 @@ def mix(a: str, b: str, f: float) -> str:
 # ---------------------------------------------------------------- drawing
 
 
-def window(t: Theme, width: int, height: int, title: str, label: str, body: str, css: str = "", desc: str = "") -> str:
-    """Terminal window chrome around a card body.
+def window(
+    t: Theme, width: int, height: int, title: str, label: str, body: str, css: str = "", desc: str = "",
+    chrome: str = "terminal",
+) -> str:
+    """Card frame around a body: chrome is "terminal" (title bar), "hud" (camera viewfinder) or "blueprint".
 
     `label` becomes the SVG <title>, `desc` a plain-text summary of the data for screen readers.
     """
     desc = " ".join((desc or label).split())
+    frame = {"terminal": _terminal_chrome, "hud": _hud_chrome, "blueprint": _blueprint_chrome}[chrome]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">{escape(label)}</title>
 <desc id="card-desc">{escape(desc)}</desc>
 <style>
 text {{ font-family: {FONT}; }}
 .tb {{ font-size: 12px; fill: {t.comment}; }}
+.hd {{ font-size: 11px; font-weight: 700; letter-spacing: 2px; }}
 .p {{ font-size: 13px; fill: {t.fg}; }}
 .cur {{ animation: blink 1.1s steps(1) infinite; }}
 @keyframes blink {{ 50% {{ opacity: 0; }} }}
@@ -442,7 +473,14 @@ text {{ font-family: {FONT}; }}
 {css}
 @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; }} }}
 </style>
-<clipPath id="win"><rect width="{width}" height="{height}" rx="10"/></clipPath>
+{frame(t, width, height, title)}
+{body}
+</svg>
+"""
+
+
+def _terminal_chrome(t: Theme, width: int, height: int, title: str) -> str:
+    return f"""<clipPath id="win"><rect width="{width}" height="{height}" rx="10"/></clipPath>
 <g clip-path="url(#win)">
 <rect width="{width}" height="{height}" fill="{t.bg}"/>
 <rect width="{width}" height="30" fill="{t.bg_dark}"/>
@@ -452,10 +490,33 @@ text {{ font-family: {FONT}; }}
 <circle cx="18" cy="15" r="5" fill="{t.red}"/>
 <circle cx="35" cy="15" r="5" fill="{t.yellow}"/>
 <circle cx="52" cy="15" r="5" fill="{t.green}"/>
-<text class="tb" x="{width / 2:g}" y="19" text-anchor="middle">{escape(title)}</text>
-{body}
-</svg>
-"""
+<text class="tb" x="{width / 2:g}" y="19" text-anchor="middle">{escape(title)}</text>"""
+
+
+def _hud_chrome(t: Theme, width: int, height: int, title: str) -> str:
+    """Camera viewfinder: corner brackets, uppercase title, blinking REC dot."""
+    m, arm = 10, 22
+    corners = "".join(
+        f'<path d="M{x} {y + dy * arm} V{y} H{x + dx * arm}" fill="none" stroke="{t.cyan}" stroke-width="2"/>'
+        for x, y, dx, dy in ((m, m, 1, 1), (width - m, m, -1, 1), (m, height - m, 1, -1), (width - m, height - m, -1, -1))
+    )
+    return f"""<rect width="{width}" height="{height}" rx="10" fill="{t.bg}"/>
+<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="9.5" fill="none" stroke="{t.line}"/>
+{corners}
+<text class="hd" x="28" y="32" fill="{t.cyan}">{escape(title.upper())}</text>
+<circle class="cur" cx="{width - 78}" cy="28" r="5" fill="{t.red}"/>
+<text class="hd" x="{width - 66}" y="32" fill="{t.red}">REC</text>"""
+
+
+def _blueprint_chrome(t: Theme, width: int, height: int, title: str) -> str:
+    """Engineering drawing: faint grid, border and a title tag."""
+    return f"""<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+<path d="M20 0 H0 V20" fill="none" stroke="{t.line}" stroke-width="1" opacity=".55"/></pattern>
+<rect width="{width}" height="{height}" rx="10" fill="{t.bg}"/>
+<rect x="8" y="8" width="{width - 16}" height="{height - 16}" rx="4" fill="url(#grid)"/>
+<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="9.5" fill="none" stroke="{t.line}"/>
+<rect x="8.5" y="8.5" width="{width - 17}" height="{height - 17}" rx="4" fill="none" stroke="{t.blue}" stroke-opacity=".45"/>
+<text class="hd" x="28" y="32" fill="{t.blue}">{escape(title.upper())}</text>"""
 
 
 def prompt(t: Theme, x: int, y: int, command: str) -> str:
@@ -474,11 +535,14 @@ def prompt(t: Theme, x: int, y: int, command: str) -> str:
 
 
 def heatmap_card(user: dict, t: Theme, today: date) -> str:
-    """Contribution calendar for the last year, with streaks and key totals underneath."""
+    """Contribution calendar on a robot cell: a top-down Dobot arm picks the busiest recent days into a bin.
+
+    Streaks and key totals sit underneath. Without animation the arm rests over the bin and every cell is in place.
+    """
     calendar = user["contributionsCollection"]["contributionCalendar"]
     weeks = calendar["weeks"]
-    cell, step, x0, y0 = 13, 17, 64, 100
-    groups, months = [], []
+    width, cell, step, x0, y0 = 1000, 12, 15, 64, 76
+    groups, months, cells = [], [], []
     last_month, last_label_week = None, -10
     for w, week in enumerate(weeks):
         days = week["contributionDays"]
@@ -488,18 +552,113 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
             months.append(f'<text class="m" x="{x0 + w * step}" y="{y0 - 10}">{label}</text>')
             last_label_week = w
         last_month = month
-        rects = "".join(
-            f'<rect x="{x0 + w * step}" y="{y0 + day["weekday"] * step}" width="{cell}" height="{cell}" '
-            f'rx="3" fill="{t.level(day["contributionLevel"])}"><title>{day["date"]}: {day["contributionCount"]}</title></rect>'
-            for day in days
+        for day in days:
+            cells.append((x0 + w * step, y0 + day["weekday"] * step, day))
+    # --- the arm: base right of the grid, bin above it.
+    base, l1, l2 = (918.0, 196.0), 104.0, 100.0
+    bin_c = (952.0, 98.0)
+    slots = [(bin_c[0] + sx, bin_c[1] + sy) for sy in (-7, 7) for sx in (-9, 9)]
+    reach = [
+        (x, y, day) for x, y, day in cells
+        if day["contributionCount"] and abs(l1 - l2) + 20 <= math.dist(base, (x + cell / 2, y + cell / 2)) <= l1 + l2 - 6
+    ]
+    picks = sorted(reach, key=lambda c: (c[2]["contributionCount"], c[2]["date"]), reverse=True)[: len(slots)]
+    picked = {day["date"]: k for k, (_, _, day) in enumerate(picks)}
+
+    rects = []
+    for x, y, day in cells:
+        k = picked.get(day["date"])
+        cls = f' class="src{k}"' if k is not None else ""
+        rects.append(
+            f'<rect{cls} x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2.5" fill="{t.level(day["contributionLevel"])}">'
+            f'<title>{day["date"]}: {day["contributionCount"]}</title></rect>'
         )
-        groups.append(f'<g class="wk" style="animation-delay:{w * 14}ms">{rects}</g>')
+    groups.append(f'<g class="wk">{"".join(rects)}</g>')
+
+    def pose(point: tuple[float, float]) -> tuple[float, float]:
+        return arm_ik(point[0] - base[0], point[1] - base[1], l1, l2)
+
+    travel, dwell = 1.3, 0.35
+    rest = pose(bin_c)
+    # Timeline of (time, joint pose): bin -> cell -> slot in the bin, per pick.
+    keys, events, clock = [(0.0, rest)], [], 0.5
+    keys.append((clock, rest))
+    for k, (x, y, day) in enumerate(picks):
+        target = pose((x + cell / 2, y + cell / 2))
+        clock += travel
+        keys.append((clock, target))
+        grab = clock
+        clock += dwell
+        keys.append((clock, target))
+        clock += travel
+        keys.append((clock, pose(slots[k])))
+        events.append((grab, clock - travel, clock))
+        clock += dwell
+        keys.append((clock, pose(slots[k])))
+    clock += travel
+    keys.append((clock, rest))
+    period = clock + 1.5
+    keys.append((period, rest))
+
+    def joints_at(time: float) -> tuple[float, float]:
+        for (ta, pa), (tb, pb) in zip(keys, keys[1:]):
+            if ta <= time <= tb:
+                f = 0 if tb == ta else (time - ta) / (tb - ta)
+                f = f * f * (3 - 2 * f)  # smoothstep: ease in and out of every move
+                return pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f
+        return rest
+
+    samples = [round(n * 0.1, 2) for n in range(int(period / 0.1) + 1)]
+    pct = lambda time: f"{100 * time / period:.2f}%"  # noqa: E731
+    l1_frames = "".join(f"{pct(tm)}{{transform:rotate({joints_at(tm)[0]:.1f}deg)}}" for tm in samples)
+    l2_frames = "".join(f"{pct(tm)}{{transform:rotate({joints_at(tm)[1]:.1f}deg)}}" for tm in samples)
+    anim_css = [
+        f".j1 {{ transform-box: view-box; transform-origin: {base[0]}px {base[1]}px; transform: rotate({rest[0]:.1f}deg); animation: j1 {period:.1f}s linear infinite; }}",
+        f".j2 {{ transform-box: view-box; transform-origin: {base[0] + l1}px {base[1]}px; transform: rotate({rest[1]:.1f}deg); animation: j2 {period:.1f}s linear infinite; }}",
+        f"@keyframes j1 {{ {l1_frames} }}",
+        f"@keyframes j2 {{ {l2_frames} }}",
+    ]
+    carried = []
+    for k, (grab, lift, drop) in enumerate(events):
+        x, y, day = picks[k]
+        frames = [f"0%,{pct(grab - 0.05)}{{opacity:0;transform:translate({x + cell / 2:.1f}px,{y + cell / 2:.1f}px)}}"]
+        for tm in [grab + n * 0.1 for n in range(int((drop - grab) / 0.1) + 1)] + [drop]:
+            ex, ey = arm_fk(*joints_at(tm), l1, l2)
+            frames.append(f"{pct(tm)}{{opacity:1;transform:translate({base[0] + ex:.1f}px,{base[1] + ey:.1f}px)}}")
+        frames.append(f"{pct(period - 0.4)}{{opacity:1;transform:translate({slots[k][0]:.1f}px,{slots[k][1]:.1f}px)}}")
+        frames.append(f"{pct(period - 0.1)},100%{{opacity:0;transform:translate({slots[k][0]:.1f}px,{slots[k][1]:.1f}px)}}")
+        anim_css.append(f".c{k} {{ opacity: 0; animation: c{k} {period:.1f}s linear infinite; }}")
+        anim_css.append(f"@keyframes c{k} {{ {''.join(frames)} }}")
+        anim_css.append(
+            f".src{k} {{ animation: s{k} {period:.1f}s linear infinite; }}"
+            f"@keyframes s{k} {{ 0%,{pct(grab - 0.05)}{{opacity:1}} {pct(grab)},{pct(period - 0.2)}{{opacity:.12}} 100%{{opacity:1}} }}"
+        )
+        carried.append(
+            f'<g class="c{k}"><rect x="{-cell / 2}" y="{-cell / 2}" width="{cell}" height="{cell}" rx="2.5" '
+            f'fill="{t.level(day["contributionLevel"])}" stroke="{t.fg}" stroke-width="1"/></g>'
+        )
+
+    bx, by = base
+    tray = (
+        f'<rect x="{bin_c[0] - 24}" y="{bin_c[1] - 18}" width="48" height="36" rx="4" fill="{t.bg_dark}" stroke="{t.comment}" stroke-dasharray="3 3"/>'
+        f'<text class="m" x="{bin_c[0]}" y="{bin_c[1] - 24}" text-anchor="middle">BIN</text>'
+    )
+    gripper = (
+        f'<path d="M{bx + l1 + l2 - 4} {by - 7} h10 v14 h-10" fill="none" stroke="{t.cyan}" stroke-width="3" stroke-linejoin="round"/>'
+    )
+    arm = (
+        f'<circle cx="{bx}" cy="{by}" r="22" fill="{t.bg_dark}" stroke="{t.blue}" stroke-width="2"/>'
+        f'<g class="j1"><line x1="{bx}" y1="{by}" x2="{bx + l1}" y2="{by}" stroke="{t.comment}" stroke-width="14" stroke-linecap="round"/>'
+        f'<g class="j2"><line x1="{bx + l1}" y1="{by}" x2="{bx + l1 + l2 - 4}" y2="{by}" stroke="{t.blue}" stroke-width="9" stroke-linecap="round"/>'
+        f'{gripper}<circle cx="{bx + l1}" cy="{by}" r="7" fill="{t.bg_dark}" stroke="{t.blue}" stroke-width="2"/></g>'
+        f'<circle cx="{bx}" cy="{by}" r="8" fill="{t.blue}"/></g>'
+        f'<text class="m" x="{bx}" y="{by + 38}" text-anchor="middle">J1 · J2</text>'
+    )
 
     weekdays = "".join(
         f'<text class="m" x="24" y="{y0 + d * step + 10}">{name}</text>' for d, name in ((1, "Mon"), (3, "Wed"), (5, "Fri"))
     )
-    width = 1000
-    footer_y = y0 + 7 * step + 22
+    footer_y = y0 + 7 * step + 62
     all_days = [d for wk in weeks for d in wk["contributionDays"]]
     best = max(all_days, key=lambda d: d["contributionCount"], default=None)
     summary = f"{calendar['totalContributions']} contributions in the last year"
@@ -525,21 +684,18 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
             f'<text class="fv" x="{cx:.1f}" y="{row_y}" text-anchor="middle" fill="{color}">{value}</text>'
             f'<text class="fl" x="{cx:.1f}" y="{row_y + 18}" text-anchor="middle">{label}</text></g>'
         )
-    legend_x = width - 24 - (5 * step + 34)
+    legend_x = 24 + round(len(summary) * 12 * 0.6) + 64  # right after the summary, clear of the arm
     legend = (
         f'<text class="m" x="{legend_x - 8}" y="{footer_y}" text-anchor="end">less</text>'
         + "".join(
-            f'<rect x="{legend_x + i * step}" y="{footer_y - 11}" width="{cell}" height="{cell}" rx="3" fill="{c}"/>'
+            f'<rect x="{legend_x + i * step}" y="{footer_y - 10}" width="{cell}" height="{cell}" rx="2.5" fill="{c}"/>'
             for i, c in enumerate(t.levels)
         )
         + f'<text class="m" x="{legend_x + 5 * step + 4}" y="{footer_y}">more</text>'
     )
     body = "\n".join(
         [
-            prompt(t, 24, 58, "git log --since='1 year ago' | heatmap"),
-            *months,
-            weekdays,
-            *groups,
+            *months, weekdays, *groups, tray, *carried, arm,
             f'<text class="s" x="24" y="{footer_y}">{escape(summary)}</text>',
             legend,
             *figures,
@@ -549,11 +705,16 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
         f".m {{ font-size: 11px; fill: {t.comment}; }}\n.s {{ font-size: 12px; fill: {t.fg_dim}; }}\n"
         ".wk, .fig { animation: fade .5s ease-out both; }\n"
         ".fv { font-size: 22px; font-weight: 800; }\n"
-        f".fl {{ font-size: 11px; fill: {t.comment}; }}"
+        f".fl {{ font-size: 11px; fill: {t.comment}; }}\n" + "\n".join(anim_css)
     )
-    desc = summary.replace("  ·  ", ", ") + ". " + ", ".join(f"{label}: {value}" for value, label, _ in stats) + "."
+    picked_txt = ", ".join(f"{day['date']} ({day['contributionCount']})" for _, _, day in picks)
+    desc = (
+        summary.replace("  ·  ", ", ") + ". " + ", ".join(f"{label}: {value}" for value, label, _ in stats) + "."
+        + (f" A robot arm animation picks the busiest recent days: {picked_txt}." if picks else "")
+    )
     return window(
-        t, width, row_y + 40, f"{PROMPT_HOST}: ~/contributions", f"Contributions of {user['login']}", body, css, desc,
+        t, width, row_y + 40, "cell-01 · contribution sorter", f"Contributions of {user['login']}", body, css, desc,
+        chrome="blueprint",
     )
 
 
@@ -679,11 +840,30 @@ def fastfetch_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
     iy += 6
     swatches = (t.red, t.green, t.yellow, t.blue, t.magenta, t.cyan, t.orange, t.fg)
     parts.append("".join(f'<rect x="{ix + i * 26}" y="{iy}" width="24" height="14" fill="{c}"/>' for i, c in enumerate(swatches)))
-    height = max(top + len(ascii_rows) * 16, iy + 14) + 24
+    left_bottom = top + len(ascii_rows) * 16
+    status = now_training(user.get("commits") or [], user["login"], today)
+    if status:
+        sy = left_bottom + 22
+        week = "".join(
+            f'<rect class="ep" style="animation-delay:{400 + d * 120}ms" x="{24 + d * 18}" y="{sy + 34}" width="14" height="14" rx="3" '
+            f'fill="{t.green if active else t.line}"/>'
+            for d, active in enumerate(status["days"])
+        )
+        parts.append(
+            f'<text class="hd" x="24" y="{sy}" fill="{t.comment}"><tspan class="cur" fill="{t.green}">▶</tspan> NOW TRAINING</text>'
+            f'<text class="nt" x="24" y="{sy + 24}">{escape(status["repo"])}</text>{week}'
+            f'<text class="i" x="{24 + 7 * 18 + 8}" y="{sy + 46}" fill="{t.fg_dim}">epoch {sum(status["days"])}/7</text>'
+            f'<text class="m2" x="24" y="{sy + 70}">last commit {status["last"].astimezone(TIMEZONE).strftime("%b %d %H:%M")} (UTC+7)</text>'
+        )
+        summary.append(f"Now training: {status['repo']}, active {sum(status['days'])} of the last 7 days")
+        left_bottom = sy + 70
+    height = max(left_bottom, iy + 14) + 24
     css = (
         f".q {{ font-size: 13px; font-style: italic; fill: {t.fg_dim}; }}\n.a {{ font-size: 12px; font-weight: 700; }}\n"
         f".i {{ font-size: 13px; }}\n.k {{ font-size: 13px; font-weight: 700; fill: {t.blue}; }}\n"
-        f".v {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}"
+        f".v {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}\n"
+        f".nt {{ font-size: 16px; font-weight: 800; fill: {t.blue}; }}\n.m2 {{ font-size: 11px; fill: {t.comment}; }}\n"
+        ".ep { animation: fade .3s ease-out both; }"
     )
     desc = " ".join(cfg.get("fortune", [])) + " " + "; ".join(summary)
     return window(t, 1000, height, f"{PROMPT_HOST}: ~", f"About {user.get('name') or user['login']}", "\n".join(parts), css, desc)
@@ -691,11 +871,10 @@ def fastfetch_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
 
 def detect_card(user: dict, detections: list, t: Theme) -> str:
     """The avatar run through a (pretend) YOLOv8 detector: boxes from scripts/detections.json."""
-    size, ax, ay = 220, 24, 82
+    size, ax, ay = 220, 40, 52
     accents = (t.blue, t.magenta, t.green, t.orange, t.cyan, t.yellow)
     colors: dict[str, str] = {}
     parts = [
-        prompt(t, 24, 58, "yolo detect predict model=yolov8n.pt source=avatar.png"),
         f'<clipPath id="pic"><rect x="{ax}" y="{ay}" width="{size}" height="{size}" rx="8"/></clipPath>',
         f'<image href="{user["avatarData"]}" x="{ax}" y="{ay}" width="{size}" height="{size}" clip-path="url(#pic)"/>',
         f'<g clip-path="url(#pic)"><rect class="scan" x="{ax}" y="{ay}" width="{size}" height="2" fill="{t.cyan}" opacity=".7"/></g>',
@@ -717,8 +896,9 @@ def detect_card(user: dict, detections: list, t: Theme) -> str:
         )
         table.append((det["label"], det["conf"], color, (x, y, w, h)))
 
-    lx, ly = 272, 100
+    lx, ly = 300, 70
     log = [
+        ("$ yolo detect predict model=yolov8n.pt source=avatar.png", t.green),
         ("Ultralytics YOLOv8n summary (fused): 168 layers, 3,151,904 parameters", t.comment),
         (f"image 1/1 avatar.png: 640x640 {detection_summary(detections)}, 8.3ms", t.fg),
         ("Speed: 1.2ms preprocess, 8.3ms inference, 0.9ms postprocess per image", t.fg_dim),
@@ -740,7 +920,7 @@ def detect_card(user: dict, detections: list, t: Theme) -> str:
     )
     delay = 300 + len(detections) * 350
     parts.extend(f'<g class="ln" style="animation-delay:{delay + k * 120}ms">{row}</g>' for k, row in enumerate(rows))
-    height = max(ay + size, end_y) + 22
+    height = max(ay + size, end_y) + 34
     css = (
         ".tag { font-size: 11px; font-weight: 700; }\n.lg { font-size: 12px; }\n"
         ".det, .ln { animation: fade .4s ease-out both; }\n"
@@ -748,54 +928,110 @@ def detect_card(user: dict, detections: list, t: Theme) -> str:
         f".scan {{ animation: scan 3.2s linear infinite; }}\n@keyframes scan {{ to {{ transform: translateY({size - 2}px); }} }}"
     )
     desc = f"Avatar with object detection boxes: {detection_summary(detections)}."
-    return window(t, 1000, height, f"{PROMPT_HOST}: ~/runs/detect", "YOLO detections on the profile avatar", "\n".join(parts), css, desc)
+    return window(
+        t, 1000, height, "yolov8n · detect · avatar.png", "YOLO detections on the profile avatar", "\n".join(parts), css, desc,
+        chrome="hud",
+    )
 
 
 def clock_card(user: dict, t: Theme) -> str:
-    """Punchcard of the user's own commits: weekday rows x hour columns, dot size = commit count."""
+    """Commit radar: hour of day around the dial, weekday as ring (Sun inside), a sweep lights each blip."""
     commits = user.get("commits") or []
     grid = commit_punchcard(commits)
     peak = max(max(row) for row in grid)
-    x0, y0, sx, sy = 80, 96, 37, 24
-    parts = [prompt(t, 24, 58, "git log --date=format:'%a %H' | punchcard")]
-    for d, row in enumerate(grid):
-        cells = []
-        for h, n in enumerate(row):
-            cx, cy = x0 + h * sx + sx / 2, y0 + d * sy
-            if n:
-                f = n / peak
-                color = t.levels[min(4, 1 + int(f * 4))]
-                cells.append(
-                    f'<circle cx="{cx:.1f}" cy="{cy}" r="{3 + 6.5 * f ** 0.5:.1f}" fill="{color}">'
-                    f"<title>{WEEKDAYS[d]} {h:02d}:00: {n} commits</title></circle>"
-                )
-            else:
-                cells.append(f'<circle cx="{cx:.1f}" cy="{cy}" r="1.5" fill="{t.line}"/>')
+    width, height, cx, cy, r_in, r_out, period = 1000, 370, 196, 206, 34, 118, 6
+    ring = (r_out - r_in) / 6
+
+    def at(radius: float, hour: float) -> tuple[float, float]:
+        angle = math.radians(hour * 15 - 90)  # 00:00 at the top, clockwise
+        return cx + radius * math.cos(angle), cy + radius * math.sin(angle)
+
+    parts = [f'<circle cx="{cx}" cy="{cy}" r="{r_out + 12}" fill="{t.bg_dark}" stroke="{t.line}"/>']
+    for d in range(7):
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r_in + d * ring:.1f}" fill="none" stroke="{t.line}" stroke-dasharray="2 4"/>')
+    for h in range(0, 24, 3):
+        x1, y1 = at(r_in - 6, h)
+        x2, y2 = at(r_out + 12, h)
+        lx, ly = at(r_out + 26, h)
         parts.append(
-            f'<text class="m" x="24" y="{y0 + d * sy + 4}">{WEEKDAYS[d]}</text>'
-            f'<g class="wk" style="animation-delay:{d * 80}ms">{"".join(cells)}</g>'
+            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t.line}"/>'
+            f'<text class="m" x="{lx:.1f}" y="{ly + 4:.1f}" text-anchor="middle">{h:02d}</text>'
         )
-    axis_y = y0 + 7 * sy - 2
-    parts.append("".join(f'<text class="m" x="{x0 + h * sx + sx / 2:.1f}" y="{axis_y}" text-anchor="middle">{h:02d}</text>' for h in range(0, 24, 3)))
+    # Sweep: a fading wedge plus a bright leading edge, rotating once per `period` seconds.
+    wedge = []
+    for k in range(12):
+        a0, a1 = -90 - (k + 1) * 3, -90 - k * 3
+        p0 = (cx + r_out * math.cos(math.radians(a0)), cy + r_out * math.sin(math.radians(a0)))
+        p1 = (cx + r_out * math.cos(math.radians(a1)), cy + r_out * math.sin(math.radians(a1)))
+        wedge.append(
+            f'<path d="M{cx} {cy} L{p0[0]:.1f} {p0[1]:.1f} A{r_out} {r_out} 0 0 1 {p1[0]:.1f} {p1[1]:.1f} Z" '
+            f'fill="{t.green}" opacity="{0.22 * (1 - k / 12):.3f}"/>'
+        )
+    parts.append(
+        f'<g class="sweep">{"".join(wedge)}<line x1="{cx}" y1="{cy}" x2="{cx}" y2="{cy - r_out}" stroke="{t.green}" stroke-width="2"/></g>'
+    )
+    blips = []
+    for d, row in enumerate(grid):
+        for h, n in enumerate(row):
+            if not n:
+                continue
+            f = n / peak
+            x, y = at(r_in + d * ring, h + 0.5)
+            delay = period * (h + 0.5) / 24 - period  # negative: in phase with the sweep from the start
+            blips.append(
+                f'<circle class="blip" style="animation-delay:{delay:.2f}s" cx="{x:.1f}" cy="{y:.1f}" r="{2.5 + 4.5 * f ** 0.5:.1f}" '
+                f'fill="{t.levels[min(4, 1 + int(f * 4))] if f < 0.75 else t.green}">'
+                f"<title>{WEEKDAYS[d]} {h:02d}:00: {n} commits</title></circle>"
+            )
+    parts.extend(blips)
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="3" fill="{t.green}"/>')
+    parts.append(f'<text class="m" x="{cx}" y="{cy + r_in - 8:.1f}" text-anchor="middle">Sun</text>')
+    parts.append(f'<text class="m" x="{cx}" y="{cy + r_out - 4:.1f}" text-anchor="middle">Sat</text>')
+
+    # Readout panel.
+    px = 440
     kind = chronotype(grid)
     if kind:
         label, pct, start, end = kind
         pd, ph = max(((d, h) for d in range(7) for h in range(24)), key=lambda dh: grid[dh[0]][dh[1]])
-        summary = (
-            f"# {label} · {pct}% of commits between {start:02d}:00-{end:02d}:00 · peak {WEEKDAYS[pd]} {ph:02d}:00 · "
-            f"{len(commits)} commits in the last year (UTC+7)"
-        )
+        rows = [
+            ("MODE", label, t.green),
+            ("BAND", f"{pct}% of commits {start:02d}:00-{end:02d}:00", t.fg),
+            ("PEAK", f"{WEEKDAYS[pd]} {ph:02d}:00", t.yellow),
+            ("TRACKS", f"{len(commits)} commits / 365 days", t.fg),
+        ]
+        summary = f"{label}, {pct}% of commits between {start:02d}:00 and {end:02d}:00, peak {WEEKDAYS[pd]} {ph:02d}:00, {len(commits)} commits in the last year (UTC+7)."
     else:
-        summary = "# no commits in the last year"
-    parts.append(f'<text class="s" x="24" y="{axis_y + 30}">{escape(summary)}</text>')
+        rows = [("MODE", "no contacts", t.comment)]
+        summary = "No commits in the last year."
+    for k, (key, value, color) in enumerate(rows):
+        y = 90 + k * 30
+        parts.append(
+            f'<g class="ln" style="animation-delay:{k * 120}ms"><text class="hd" x="{px}" y="{y}" fill="{t.comment}">{key}</text>'
+            f'<text class="rv" x="{px + 100}" y="{y}" fill="{color}">{escape(value)}</text></g>'
+        )
+    hours = [sum(row[h] for row in grid) for h in range(24)]
+    top = max(hours) or 1
+    bx, by, bw, bh = px, 322, 22, 90
+    parts.append(f'<text class="hd" x="{px}" y="{by - bh - 14}" fill="{t.comment}">COMMITS BY HOUR (UTC+7)</text>')
+    for h, n in enumerate(hours):
+        hgt = max(2, bh * n / top)
+        parts.append(
+            f'<rect class="bar" style="animation-delay:{h * 30}ms" x="{bx + h * bw}" y="{by - hgt:.1f}" width="{bw - 4}" height="{hgt:.1f}" rx="2" '
+            f'fill="{t.green if n == top and n else t.blue if n else t.line}"><title>{h:02d}:00: {n}</title></rect>'
+        )
+    parts.append("".join(f'<text class="m" x="{bx + h * bw + (bw - 4) / 2}" y="{by + 16}" text-anchor="middle">{h:02d}</text>' for h in range(0, 24, 3)))
     css = (
-        f".m {{ font-size: 11px; fill: {t.comment}; }}\n.s {{ font-size: 13px; fill: {t.fg_dim}; }}\n"
-        ".wk { animation: fade .5s ease-out both; }"
+        f".m {{ font-size: 11px; fill: {t.comment}; }}\n.rv {{ font-size: 15px; font-weight: 700; }}\n"
+        f".sweep {{ transform-box: view-box; transform-origin: {cx}px {cy}px; animation: spin {period}s linear infinite; }}\n"
+        "@keyframes spin { to { transform: rotate(360deg); } }\n"
+        f".blip {{ animation: ping {period}s linear infinite; }}\n"
+        "@keyframes ping { 0% { opacity: 1; } 60% { opacity: .35; } 100% { opacity: .35; } }\n"
+        ".ln { animation: fade .45s ease-out both; }\n"
+        ".bar { animation: rise .6s ease-out both; transform-box: fill-box; transform-origin: bottom; }\n"
+        "@keyframes rise { from { transform: scaleY(0); } }"
     )
-    return window(
-        t, 1000, axis_y + 52, f"{PROMPT_HOST}: ~/commit-clock", f"Commit clock for {user['login']}", "\n".join(parts), css,
-        summary.lstrip("# "),
-    )
+    return window(t, width, height, "commit radar · utc+7", f"Commit radar for {user['login']}", "\n".join(parts), css, summary, chrome="hud")
 
 
 def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
