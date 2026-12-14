@@ -3,17 +3,12 @@
 </div>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/fastfetch-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/fastfetch.svg" alt="fastfetch: SURIYEN (6e5tz), AI / Machine Learning & Robotics Developer. Dobot Magician, Hikrobot camera, YOLOv8, Faster-Whisper, OpenCV, Python" width="100%" />
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/detect-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/detect.svg" alt="YOLOv8 detection boxes drawn over my avatar" width="100%" />
-  </picture>
+  <a href="https://6e5tz.runs-on.dev/">
+    <picture>
+      <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/hero-light.svg" />
+      <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/hero.svg" alt="SURIYEN (6e5tz), AI / Machine Learning &amp; Robotics Developer. Dobot Magician, Hikrobot camera, YOLOv8, Faster-Whisper, OpenCV, Python. Website: 6e5tz.runs-on.dev" width="100%" />
+    </picture>
+  </a>
 </p>
 
 ---
@@ -47,13 +42,6 @@ role:     Model training, edge vision inference, remote compute via Parsec
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap-light.svg" />
     <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/heatmap.svg" alt="Contribution heatmap with streaks, commits, pull requests and stars" width="100%" />
-  </picture>
-</p>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/languages.svg" alt="Top languages" width="100%" />
   </picture>
 </p>
 
@@ -94,14 +82,3 @@ role:     Model training, edge vision inference, remote compute via Parsec
 ```
 
 </details>
-
----
-
-```bash
-suriyen@workstation:~$ ping -c 1 6e5tz.runs-on.dev
-64 bytes from 6e5tz.runs-on.dev: icmp_seq=1 ttl=64 time=0.042 ms [HOST ONLINE]
-
-suriyen@workstation:~$ ./contact.sh --endpoints
-> Website: https://6e5tz.runs-on.dev/
-> GitHub:  https://github.com/suriyen-creator
-```

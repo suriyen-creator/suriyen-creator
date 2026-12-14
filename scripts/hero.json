@@ -1,0 +1,66 @@
+{
+  "name": "SURIYEN",
+  "handle": "6e5tz",
+  "role": "AI / Machine Learning & Robotics Developer",
+  "quote": "If software doesn't touch the physical world, it remains just an abstraction.",
+  "fields": [
+    [
+      "hardware",
+      "Dobot Magician 4-DOF · Hikrobot industrial camera (MVS SDK)"
+    ],
+    [
+      "perception",
+      "YOLOv8 · Faster-Whisper INT8 · OpenCV · scikit-learn · Gemini API"
+    ],
+    [
+      "stack",
+      "Python · PowerShell · Linux · Streamlit · NumPy"
+    ]
+  ],
+  "links": [
+    "6e5tz.runs-on.dev",
+    "github.com/suriyen-creator"
+  ],
+  "detections": [
+    {
+      "label": "developer",
+      "conf": 0.99,
+      "box": [
+        0.02,
+        0.02,
+        0.96,
+        0.96
+      ]
+    },
+    {
+      "label": "face",
+      "conf": 0.97,
+      "box": [
+        0.27,
+        0.3,
+        0.53,
+        0.4
+      ]
+    },
+    {
+      "label": "hand",
+      "conf": 0.91,
+      "box": [
+        0.14,
+        0.66,
+        0.27,
+        0.25
+      ]
+    },
+    {
+      "label": "hand",
+      "conf": 0.89,
+      "box": [
+        0.67,
+        0.66,
+        0.27,
+        0.24
+      ]
+    }
+  ]
+}

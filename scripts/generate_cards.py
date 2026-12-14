@@ -5,11 +5,9 @@ Every card is written twice: NAME.svg (TokyoNight Night) and NAME-light.svg
 (TokyoNight Day), so the README can switch on the viewer's color scheme.
 
   heatmap    contribution calendar for the last year, streaks and key totals
-  languages  language share across public, non-fork repositories
   projects   pinned repositories (or the most recently pushed ones)
-  fastfetch  fortune + fastfetch-style intro from scripts/fastfetch.json
-  detect     YOLO-style detection boxes over the avatar (scripts/detections.json)
-  clock      commit punchcard: weekday x hour of the user's own commits
+  hero       avatar with YOLO-style boxes, profile, stack, current work and languages (scripts/hero.json)
+  clock      commit radar: weekday x hour of the user's own commits
 
 Standard library only. Needs a token in GITHUB_TOKEN or GH_TOKEN;
 the Actions-provided token is enough for public data.
@@ -393,11 +391,6 @@ def chronotype(grid: list[list[int]]) -> tuple[str, int, int, int] | None:
     return label, round(100 * share / total), start, end % 24
 
 
-def _indent(text: str, font_size: int) -> float:
-    """Leading spaces as an x offset: renderers may drop leading (even non-breaking) spaces."""
-    return round((len(text) - len(text.lstrip(" "))) * font_size * 0.6, 1)
-
-
 def now_training(commits: list, login: str, today: date) -> dict | None:
     """Repo of the newest commit (profile repo excluded) and which of the last 7 local days it got commits."""
     own = [c for c in commits if c["repo"] != login]
@@ -440,10 +433,6 @@ def arm_fk(shoulder: float, elbow: float, l1: float, l2: float) -> tuple[float, 
     """End-effector offset from the base for joint angles in degrees."""
     a, b = math.radians(shoulder), math.radians(shoulder + elbow)
     return l1 * math.cos(a) + l2 * math.cos(b), l1 * math.sin(a) + l2 * math.sin(b)
-
-
-def mix(a: str, b: str, f: float) -> str:
-    return "#{:02x}{:02x}{:02x}".format(*(round(x + (y - x) * f) for x, y in zip(_rgb(a), _rgb(b))))
 
 
 # ---------------------------------------------------------------- drawing
@@ -718,45 +707,6 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
     )
 
 
-def languages_card(user: dict, t: Theme, top: int = 7) -> str:
-    ranked = [(name, size, readable(color or t.comment, t)) for name, size, color in language_totals(user)]
-    grand = sum(size for _, size, _ in ranked)
-    shown = ranked[:top]
-    rest = sum(size for _, size, _ in ranked[top:])
-    if rest:
-        shown.append(("Other", rest, t.comment))
-
-    width, x0, bar_w = 1000, 24, 952
-    parts, items = [], []
-    if grand:
-        x = float(x0)
-        for i, (name, size, color) in enumerate(shown):
-            w = bar_w * size / grand
-            parts.append(f'<rect x="{x:.2f}" y="76" width="{w:.2f}" height="10" fill="{color}"/>')
-            x += w
-            cx, cy = x0 + (i % 4) * 238, 118 + (i // 4) * 28
-            items.append(
-                f'<circle cx="{cx + 5}" cy="{cy - 4}" r="5" fill="{color}"/>'
-                f'<text class="n" x="{cx + 18}" y="{cy}">{escape(name)}</text>'
-                f'<text class="pc" x="{cx + 214}" y="{cy}" text-anchor="end">{100 * size / grand:.1f}%</text>'
-            )
-        bar = (
-            f'<clipPath id="bar"><rect x="{x0}" y="76" width="{bar_w}" height="10" rx="5"/></clipPath>'
-            f'<g class="grow" clip-path="url(#bar)">{"".join(parts)}</g>'
-        )
-    else:
-        bar = f'<text class="n" x="{x0}" y="90">no language data yet</text>'
-    height = 118 + max((len(shown) + 3) // 4, 1) * 28 + 6
-    body = "\n".join([prompt(t, 24, 58, f"linguist --by-bytes --top {top}"), bar, *items])
-    css = (
-        f".n {{ font-size: 13px; fill: {t.fg}; }}\n.pc {{ font-size: 13px; fill: {t.comment}; }}\n"
-        ".grow { animation: grow 1s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: left center; }\n"
-        "@keyframes grow { from { transform: scaleX(0); } }"
-    )
-    desc = ", ".join(f"{name} {100 * size / grand:.1f}%" for name, size, _ in shown) if grand else "No language data yet."
-    return window(t, width, height, f"{PROMPT_HOST}: ~/languages", f"Top languages for {user['login']}", body, css, desc)
-
-
 def projects_card(user: dict, t: Theme) -> str:
     projects = pick_projects(user)
     # A description gets its own `# comment` line under the repo, so rows grow when any repo has one.
@@ -796,142 +746,124 @@ def projects_card(user: dict, t: Theme) -> str:
     return window(t, 1000, height, f"{PROMPT_HOST}: ~/projects", f"Projects by {user['login']}", body, css, desc)
 
 
-def fastfetch_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
-    """fortune + fastfetch: colored ASCII logo on the left, key/value info on the right."""
-    parts = [prompt(t, 24, 58, cfg.get("fortune_command", "fortune -s philosophy"))]
-    y = 84
-    for line in cfg.get("fortune", []):
-        parts.append(f'<text class="q" x="{24 + _indent(line, 13)}" y="{y}">{escape(line.lstrip()).replace(" ", "&#160;")}</text>')
-        y += 20
-    y += 18
-    parts.append(prompt(t, 24, y, cfg.get("command", "fastfetch --profile")))
-    top = y + 34
-
-    ascii_rows = cfg.get("ascii", [])
-    for i, row in enumerate(ascii_rows):
-        color = mix(t.blue, t.magenta, i / max(len(ascii_rows) - 1, 1))
-        art = escape(row.lstrip()).replace(" ", "&#160;")  # keep the logo's inner spacing
-        parts.append(f'<text class="a" x="{24 + _indent(row, 12)}" y="{top + i * 16}" fill="{color}">{art}</text>')
-
-    values = {
-        "uptime": uptime(user["createdAt"], today),
-        "repos": user["repositories"]["totalCount"],
-        "followers": user["followers"]["totalCount"],
-        "login": user["login"],
-    }
-    ix, vx, limit = 430, 548, 54
-    host_user, host = PROMPT_HOST.split("@", 1)
-    parts.append(
-        f'<text class="i" x="{ix}" y="{top}"><tspan fill="{t.green}" font-weight="700">{escape(host_user)}</tspan>'
-        f'<tspan fill="{t.fg}">@</tspan><tspan fill="{t.blue}" font-weight="700">{escape(host)}</tspan></text>'
-        f'<text class="i" x="{ix}" y="{top + 18}" fill="{t.comment}">{"-" * len(PROMPT_HOST)}</text>'
-    )
-    iy, summary = top + 40, []
-    for n, (key, value) in enumerate(cfg.get("fields", [])):
-        for name, real in values.items():
-            value = value.replace("{" + name + "}", str(real))
-        summary.append(f"{key}: {value}")
-        rows = wrap_list(value, limit)
-        lines = [f'<text class="k" x="{ix}" y="{iy}">{escape(key)}</text>']
-        for j, row in enumerate(rows):
-            lines.append(f'<text class="v" x="{vx}" y="{iy + j * 18}">{escape(row)}</text>')
-        parts.append(f'<g class="row" style="animation-delay:{n * 70}ms">{"".join(lines)}</g>')
-        iy += len(rows) * 18 + 4
-    iy += 6
-    swatches = (t.red, t.green, t.yellow, t.blue, t.magenta, t.cyan, t.orange, t.fg)
-    parts.append("".join(f'<rect x="{ix + i * 26}" y="{iy}" width="24" height="14" fill="{c}"/>' for i, c in enumerate(swatches)))
-    left_bottom = top + len(ascii_rows) * 16
-    status = now_training(user.get("commits") or [], user["login"], today)
-    if status:
-        sy = left_bottom + 22
-        week = "".join(
-            f'<rect class="ep" style="animation-delay:{400 + d * 120}ms" x="{24 + d * 18}" y="{sy + 34}" width="14" height="14" rx="3" '
-            f'fill="{t.green if active else t.line}"/>'
-            for d, active in enumerate(status["days"])
-        )
-        parts.append(
-            f'<text class="hd" x="24" y="{sy}" fill="{t.comment}"><tspan class="cur" fill="{t.green}">▶</tspan> NOW TRAINING</text>'
-            f'<text class="nt" x="24" y="{sy + 24}">{escape(status["repo"])}</text>{week}'
-            f'<text class="i" x="{24 + 7 * 18 + 8}" y="{sy + 46}" fill="{t.fg_dim}">epoch {sum(status["days"])}/7</text>'
-            f'<text class="m2" x="24" y="{sy + 70}">last commit {status["last"].astimezone(TIMEZONE).strftime("%b %d %H:%M")} (UTC+7)</text>'
-        )
-        summary.append(f"Now training: {status['repo']}, active {sum(status['days'])} of the last 7 days")
-        left_bottom = sy + 70
-    height = max(left_bottom, iy + 14) + 24
-    css = (
-        f".q {{ font-size: 13px; font-style: italic; fill: {t.fg_dim}; }}\n.a {{ font-size: 12px; font-weight: 700; }}\n"
-        f".i {{ font-size: 13px; }}\n.k {{ font-size: 13px; font-weight: 700; fill: {t.blue}; }}\n"
-        f".v {{ font-size: 13px; fill: {t.fg}; }}\n.row {{ animation: fade .45s ease-out both; }}\n"
-        f".nt {{ font-size: 16px; font-weight: 800; fill: {t.blue}; }}\n.m2 {{ font-size: 11px; fill: {t.comment}; }}\n"
-        ".ep { animation: fade .3s ease-out both; }"
-    )
-    desc = " ".join(cfg.get("fortune", [])) + " " + "; ".join(summary)
-    return window(t, 1000, height, f"{PROMPT_HOST}: ~", f"About {user.get('name') or user['login']}", "\n".join(parts), css, desc)
-
-
-def detect_card(user: dict, detections: list, t: Theme) -> str:
-    """The avatar run through a (pretend) YOLOv8 detector: boxes from scripts/detections.json."""
-    size, ax, ay = 220, 40, 52
+def hero_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
+    """Opening card: avatar under YOLO-style boxes, who I am, stack, current work, languages and links."""
+    width, size, ax, ay = 1000, 230, 36, 58
+    detections = cfg.get("detections", [])
     accents = (t.blue, t.magenta, t.green, t.orange, t.cyan, t.yellow)
     colors: dict[str, str] = {}
-    parts = [
-        f'<clipPath id="pic"><rect x="{ax}" y="{ay}" width="{size}" height="{size}" rx="8"/></clipPath>',
-        f'<image href="{user["avatarData"]}" x="{ax}" y="{ay}" width="{size}" height="{size}" clip-path="url(#pic)"/>',
-        f'<g clip-path="url(#pic)"><rect class="scan" x="{ax}" y="{ay}" width="{size}" height="2" fill="{t.cyan}" opacity=".7"/></g>',
-    ]
-    table = []
+    parts = [f'<clipPath id="pic"><rect x="{ax}" y="{ay}" width="{size}" height="{size}" rx="8"/></clipPath>']
+    if user.get("avatarData"):
+        parts.append(f'<image href="{user["avatarData"]}" x="{ax}" y="{ay}" width="{size}" height="{size}" clip-path="url(#pic)"/>')
+    else:
+        parts.append(
+            f'<rect x="{ax}" y="{ay}" width="{size}" height="{size}" rx="8" fill="{t.bg_dark}"/>'
+            f'<text x="{ax + size / 2}" y="{ay + size / 2 + 24}" text-anchor="middle" font-size="72" fill="{t.blue}">'
+            f'{escape(user["login"][0].upper())}</text>'
+        )
+        detections = []
+    parts.append(f'<g clip-path="url(#pic)"><rect class="scan" x="{ax}" y="{ay}" width="{size}" height="2" fill="{t.cyan}" opacity=".7"/></g>')
     for i, det in enumerate(detections):
         color = colors.setdefault(det["label"], accents[len(colors) % len(accents)])
         x, y, w, h = det["box"]
         bx, by, bw, bh = ax + x * size, ay + y * size, w * size, h * size
         tag = f"{det['label']} {det['conf']:.2f}"
-        tw = len(tag) * 6.6 + 8
-        ty = by - 15 if by - 15 >= ay else by  # tag sits above the box, or inside at the top edge
+        ty = by - 15 if by - 15 >= ay else by  # tag above the box, or inside at the top edge
         parts.append(
-            f'<g class="det" style="animation-delay:{300 + i * 350}ms">'
-            f'<rect class="draw" style="animation-delay:{300 + i * 350}ms" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
+            f'<g class="det" style="animation-delay:{300 + i * 300}ms">'
+            f'<rect class="draw" style="animation-delay:{300 + i * 300}ms" x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" '
             f'fill="none" stroke="{color}" stroke-width="2" pathLength="1"/>'
-            f'<rect x="{bx:.1f}" y="{ty:.1f}" width="{tw:.1f}" height="15" fill="{color}"/>'
+            f'<rect x="{bx:.1f}" y="{ty:.1f}" width="{len(tag) * 6.6 + 8:.1f}" height="15" fill="{color}"/>'
             f'<text class="tag" x="{bx + 4:.1f}" y="{ty + 11:.1f}" fill="{t.bg}">{escape(tag)}</text></g>'
         )
-        table.append((det["label"], det["conf"], color, (x, y, w, h)))
+    if detections:
+        parts.append(f'<text class="cap" x="{ax}" y="{ay + size + 22}">yolov8n · {escape(detection_summary(detections))}</text>')
 
-    lx, ly = 300, 70
-    log = [
-        ("$ yolo detect predict model=yolov8n.pt source=avatar.png", t.green),
-        ("Ultralytics YOLOv8n summary (fused): 168 layers, 3,151,904 parameters", t.comment),
-        (f"image 1/1 avatar.png: 640x640 {detection_summary(detections)}, 8.3ms", t.fg),
-        ("Speed: 1.2ms preprocess, 8.3ms inference, 0.9ms postprocess per image", t.fg_dim),
-    ]
-    rows = [f'<text class="lg" x="{lx}" y="{ly + i * 22}" fill="{c}">{escape(text)}</text>' for i, (text, c) in enumerate(log)]
-    ty = ly + len(log) * 22 + 14
-    header = "class        conf   x      y      w      h".replace(" ", "&#160;")
-    rows.append(f'<text class="lg" x="{lx}" y="{ty}" fill="{t.comment}">{header}</text>')
-    for j, (label, conf, color, (x, y, w, h)) in enumerate(table):
-        cells = f"{label:<12} {conf:.2f}   {x:.2f}   {y:.2f}   {w:.2f}   {h:.2f}"
-        rows.append(
-            f'<circle cx="{lx - 10}" cy="{ty + (j + 1) * 20 - 4}" r="4" fill="{color}"/>'
-            f'<text class="lg" x="{lx}" y="{ty + (j + 1) * 20}" fill="{t.fg}">{escape(cells).replace(" ", "&#160;")}</text>'
+    rx = 300
+    name = cfg.get("name") or user.get("name") or user["login"]
+    parts.append(f'<text class="nm" x="{rx}" y="96">{escape(name)}</text>')
+    if cfg.get("handle"):
+        parts.append(f'<text class="hn" x="{rx + round(len(name) * 23.4) + 4}" y="96">@{escape(cfg["handle"])}</text>')
+    if cfg.get("role"):
+        parts.append(f'<text class="role" x="{rx}" y="122">{escape(cfg["role"])}</text>')
+    if cfg.get("quote"):
+        parts.append(f'<text class="q" x="{rx}" y="148">"{escape(_short(cfg["quote"], 92))}"</text>')
+    y = 180
+    for key, value in cfg.get("fields", []):
+        rows = wrap_list(value, 78)
+        parts.append(f'<text class="k" x="{rx}" y="{y}">{escape(key)}</text>')
+        for j, row in enumerate(rows):
+            parts.append(f'<text class="v" x="{rx + 104}" y="{y + j * 18}">{escape(row)}</text>')
+        y += len(rows) * 18 + 4
+
+    summary = [f"{name} (@{cfg.get('handle') or user['login']})" + (f", {cfg['role']}." if cfg.get("role") else ".")]
+    summary += [f"{k}: {v}" for k, v in cfg.get("fields", [])]
+    status = now_training(user.get("commits") or [], user["login"], today)
+    if status:
+        y += 10
+        days = "".join(
+            f'<rect class="ep" style="animation-delay:{600 + d * 100}ms" x="{rx + 132 + d * 14}" y="{y - 10}" width="11" height="11" rx="2" '
+            f'fill="{t.green if active else t.line}"/>'
+            for d, active in enumerate(status["days"])
         )
-    end_y = ty + (len(table) + 1) * 20 + 10
-    rows.append(
-        f'<text class="lg" x="{lx}" y="{end_y}" fill="{t.fg_dim}">Results saved to '
-        f'<tspan fill="{t.blue}" font-weight="700">runs/detect/predict</tspan></text>'
+        last = status["last"].astimezone(TIMEZONE).strftime("%b %d")
+        parts.append(
+            f'<text class="hd" x="{rx}" y="{y}" fill="{t.comment}"><tspan class="cur" fill="{t.green}">▶</tspan> NOW TRAINING</text>'
+            f'{days}<text class="lg" x="{rx + 238}" y="{y}"><tspan fill="{t.blue}" font-weight="700">{escape(_short(status["repo"], 28))}</tspan>'
+            f" · epoch {sum(status['days'])}/7 · last commit {last}</text>"
+        )
+        summary.append(f"Now training {status['repo']}: active {sum(status['days'])} of the last 7 days, last commit {last}.")
+        y += 14
+
+    langs = [(n, size_, readable(c or t.comment, t)) for n, size_, c in language_totals(user)]
+    total = sum(sz for _, sz, _ in langs)
+    if total:
+        y += 10
+        bar_w, x = 660, float(rx)
+        shown = langs[:5]
+        rest = sum(sz for _, sz, _ in langs[5:])
+        segs = []
+        for _, sz, color in shown + ([("Other", rest, t.comment)] if rest else []):
+            segs.append(f'<rect x="{x:.1f}" y="{y}" width="{bar_w * sz / total:.1f}" height="8" fill="{color}"/>')
+            x += bar_w * sz / total
+        parts.append(
+            f'<clipPath id="bar"><rect x="{rx}" y="{y}" width="{bar_w}" height="8" rx="4"/></clipPath>'
+            f'<g class="grow" clip-path="url(#bar)">{"".join(segs)}</g>'
+        )
+        lx = rx
+        for lang, sz, color in shown:
+            label = f"{lang} {100 * sz / total:.0f}%"
+            parts.append(
+                f'<circle cx="{lx + 4}" cy="{y + 20}" r="4" fill="{color}"/><text class="lg" x="{lx + 13}" y="{y + 24}">{escape(label)}</text>'
+            )
+            lx += 13 + len(label) * 7.2 + 18
+        summary.append("Languages: " + ", ".join(f"{n} {100 * sz / total:.0f}%" for n, sz, _ in shown) + ".")
+        y += 36
+
+    links = [*cfg.get("links", []), f"uptime {uptime(user['createdAt'], today)}"]
+    y = max(y + 28, ay + size + 50)
+    spans = "".join(
+        (f'<tspan fill="{t.comment}" dx="14">·</tspan><tspan dx="14"' if i else "<tspan")
+        + f' fill="{t.fg_dim if i == len(links) - 1 else t.cyan}">{escape(link)}</tspan>'
+        for i, link in enumerate(links)
     )
-    delay = 300 + len(detections) * 350
-    parts.extend(f'<g class="ln" style="animation-delay:{delay + k * 120}ms">{row}</g>' for k, row in enumerate(rows))
-    height = max(ay + size, end_y) + 34
+    parts.append(f'<text class="lk" x="{rx}" y="{y}">{spans}</text>')
+    if cfg.get("links"):
+        summary.append("Links: " + ", ".join(cfg["links"]) + ".")
     css = (
-        ".tag { font-size: 11px; font-weight: 700; }\n.lg { font-size: 12px; }\n"
-        ".det, .ln { animation: fade .4s ease-out both; }\n"
+        f".nm {{ font-size: 34px; font-weight: 800; fill: {t.fg}; letter-spacing: 3px; }}\n"
+        f".hn {{ font-size: 16px; fill: {t.blue}; }}\n.role {{ font-size: 14px; fill: {t.cyan}; }}\n"
+        f".q {{ font-size: 12px; font-style: italic; fill: {t.comment}; }}\n"
+        f".k {{ font-size: 12px; font-weight: 700; fill: {t.magenta}; }}\n.v {{ font-size: 12px; fill: {t.fg}; }}\n"
+        f".lg, .lk {{ font-size: 12px; fill: {t.fg_dim}; }}\n.cap {{ font-size: 11px; fill: {t.comment}; }}\n"
+        ".tag { font-size: 11px; font-weight: 700; }\n.det, .ep { animation: fade .4s ease-out both; }\n"
         ".draw { stroke-dasharray: 1; animation: draw .7s ease-out both; }\n@keyframes draw { from { stroke-dashoffset: 1; } }\n"
-        f".scan {{ animation: scan 3.2s linear infinite; }}\n@keyframes scan {{ to {{ transform: translateY({size - 2}px); }} }}"
+        f".scan {{ animation: scan 3.2s linear infinite; }}\n@keyframes scan {{ to {{ transform: translateY({size - 2}px); }} }}\n"
+        ".grow { animation: grow 1s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: left center; }\n"
+        "@keyframes grow { from { transform: scaleX(0); } }"
     )
-    desc = f"Avatar with object detection boxes: {detection_summary(detections)}."
-    return window(
-        t, 1000, height, "yolov8n · detect · avatar.png", "YOLO detections on the profile avatar", "\n".join(parts), css, desc,
-        chrome="hud",
-    )
+    title = " · ".join(p for p in (name, cfg.get("handle"), "ai / ml & robotics") if p)
+    return window(t, width, y + 26, title, f"About {name}", "\n".join(parts), css, " ".join(summary), chrome="hud")
 
 
 def clock_card(user: dict, t: Theme) -> str:
@@ -1035,26 +967,22 @@ def clock_card(user: dict, t: Theme) -> str:
 
 
 def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
-    """All cards for one theme. config: {"fastfetch": {...}|None, "detections": [...]|None}."""
+    """All cards for one theme. config: {"hero": {...} | None} (from scripts/hero.json)."""
     cards = {
         "heatmap": heatmap_card(user, t, today),
-        "languages": languages_card(user, t),
         "projects": projects_card(user, t),
     }
     # A card whose data could not be fetched is skipped, so the last good copy stays in the repo.
     if user.get("commits") is not None:
         cards["clock"] = clock_card(user, t)
-    if config.get("fastfetch"):
-        cards["fastfetch"] = fastfetch_card(user, config["fastfetch"], t, today)
-    if config.get("detections") and user.get("avatarData"):
-        cards["detect"] = detect_card(user, config["detections"], t)
+    if config.get("hero"):
+        cards["hero"] = hero_card(user, config["hero"], t, today)
     return {f"{name}{t.suffix}.svg": svg for name, svg in cards.items()}
 
 
 def load_config(directory: Path) -> dict:
     return {
-        "fastfetch": load_json(directory / "fastfetch.json"),
-        "detections": load_json(directory / "detections.json"),
+        "hero": load_json(directory / "hero.json"),
     }
 
 
@@ -1063,7 +991,7 @@ def main() -> None:
     parser.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "suriyen-creator"))
     parser.add_argument("--out", default="assets/cards", type=Path)
     parser.add_argument("--config", default=Path(__file__).parent, type=Path,
-                        help="directory with fastfetch.json and detections.json")
+                        help="directory with hero.json")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")

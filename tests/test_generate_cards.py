@@ -182,7 +182,7 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         for theme in gc.THEMES:
             cards = gc.render_all(user, config(), theme, TODAY)
-            self.assertEqual(len(cards), 6)
+            self.assertEqual(len(cards), 4)
             for name, svg in cards.items():
                 with self.subTest(card=name):
                     root = ET.fromstring(svg)
@@ -202,7 +202,7 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         user["commits"], user["avatarData"] = None, None
         cards = gc.render_all(user, {}, gc.NIGHT, TODAY)
-        for skipped in ("clock.svg", "detect.svg", "fastfetch.svg"):
+        for skipped in ("clock.svg", "hero.svg"):
             self.assertNotIn(skipped, cards)
 
     def test_heatmap_card_includes_totals_row(self):
@@ -212,17 +212,24 @@ class RenderTests(unittest.TestCase):
         self.assertEqual(labels, ["all-time contribs", "current streak", "longest streak", "commits (1y)", "pull requests", "stars"])
         self.assertIn("commits (1y): 42", root.findtext(f"{SVG_NS}desc"))
 
-    def test_fastfetch_card_fills_placeholders(self):
-        cfg = {"fortune": ["hi"], "ascii": ["/\\"], "fields": [["Uptime", "{uptime} · {repos} repos"]]}
-        svg = gc.fastfetch_card(fixture_user(), cfg, gc.DAY, TODAY)
-        self.assertIn("1y 2mo · 3 repos", svg)
-        self.assertNotIn("{uptime}", svg)
+    def test_hero_card_without_avatar_or_config_extras(self):
+        user = fixture_user()
+        user["avatarData"] = None
+        svg = gc.hero_card(user, {"detections": [{"label": "face", "conf": 0.9, "box": [0, 0, 1, 1]}]}, gc.DAY, TODAY)
+        root = ET.fromstring(svg)
+        self.assertNotIn("face 0.90", svg)  # no boxes over a placeholder
+        self.assertIn("uptime 1y 2mo", svg)
+        self.assertIn("Languages: Python 67%, PowerShell 33%.", root.findtext(f"{SVG_NS}desc"))
 
-    def test_user_text_is_escaped(self):
-        svg = gc.fastfetch_card(fixture_user(), {"fortune": ["<q> & a"], "fields": [["Role", "R&D <arms>"]]}, gc.NIGHT, TODAY)
-        self.assertIn("About Octo &lt;Cat&gt; &amp; Co", svg)
-        self.assertIn("R&amp;D &lt;arms&gt;", svg)
+    def test_hero_card_escapes_and_shows_now_training(self):
+        cfg = {"name": "Octo <Cat> & Co", "role": "R&D <arms>", "fields": [["stack", "a · b"]], "links": ["x.dev"],
+               "detections": [{"label": "hand", "conf": 0.91, "box": [0.1, 0.5, 0.3, 0.3]}]}
+        svg = gc.hero_card(fixture_user(), cfg, gc.NIGHT, TODAY)
         ET.fromstring(svg)
+        self.assertIn("Octo &lt;Cat&gt; &amp; Co", svg)
+        self.assertIn("R&amp;D &lt;arms&gt;", svg)
+        self.assertIn("hand 0.91", svg)
+        self.assertIn("robot-arm", svg)  # now training: newest non-profile repo
 
     def test_projects_card_shows_description_line(self):
         svg = gc.projects_card(fixture_user(), gc.NIGHT)
