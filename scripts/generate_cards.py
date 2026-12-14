@@ -5,9 +5,9 @@ Every card is written twice: NAME.svg (TokyoNight Night) and NAME-light.svg
 (TokyoNight Day), so the README can switch on the viewer's color scheme.
 
   heatmap    contribution calendar for the last year, streaks and key totals
-  projects   pinned repositories (or the most recently pushed ones)
+  projects   htop-style list of the busiest repos (90 days), topped up with pinned ones
   hero       avatar with YOLO-style boxes, profile, stack, current work and languages (scripts/hero.json)
-  clock      commit radar: weekday x hour of the user's own commits
+  roadmap    what I am learning as a pacman -Syu run (scripts/roadmap.json)
 
 Standard library only. Needs a token in GITHUB_TOKEN or GH_TOKEN;
 the Actions-provided token is enough for public data.
@@ -35,7 +35,6 @@ FONT = "'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Consolas,'Liberat
 PROMPT_HOST = "suriyen@workstation"
 # Commit times are shown in the owner's local time (Thailand, UTC+7, no DST).
 TIMEZONE = timezone(timedelta(hours=7), "ICT")
-WEEKDAYS = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 LEVEL_KEYS = ("NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE")
 
 
@@ -367,28 +366,7 @@ def load_json(path: Path) -> object | None:
         return json.load(fh)
 
 
-def commit_punchcard(commits: list, tz: timezone = TIMEZONE) -> list[list[int]]:
-    """7x24 grid of commit counts: grid[weekday][hour], Sunday = 0, in local time."""
-    grid = [[0] * 24 for _ in range(7)]
-    for commit in commits:
-        local = commit["at"].astimezone(tz)
-        grid[(local.weekday() + 1) % 7][local.hour] += 1
-    return grid
-
-
-# (label, first hour, last hour exclusive); night owl wraps past midnight.
 CHRONOTYPES = (("early bird", 5, 11), ("day shift", 11, 17), ("evening", 17, 23), ("night owl", 23, 29))
-
-
-def chronotype(grid: list[list[int]]) -> tuple[str, int, int, int] | None:
-    """(label, percent, start hour, end hour) of the busiest time-of-day band, None without commits."""
-    hours = [sum(row[h] for row in grid) for h in range(24)]
-    total = sum(hours)
-    if not total:
-        return None
-    label, start, end = max(CHRONOTYPES, key=lambda c: sum(hours[h % 24] for h in range(c[1], c[2])))
-    share = sum(hours[h % 24] for h in range(start, end))
-    return label, round(100 * share / total), start, end % 24
 
 
 def now_training(commits: list, login: str, today: date) -> dict | None:
@@ -400,6 +378,22 @@ def now_training(commits: list, login: str, today: date) -> dict | None:
     active = {c["at"].astimezone(TIMEZONE).date() for c in own if c["repo"] == repo}
     days = [today - timedelta(days=6 - d) in active for d in range(7)]
     return {"repo": repo, "days": days, "last": own[0]["at"]}
+
+
+def busiest_repos(commits: list, login: str, today: date, days: int = 90) -> list[tuple[str, int]]:
+    """[(repo, commits in the last `days` local days)], busiest first; the profile repo is left out."""
+    since = today - timedelta(days=days - 1)
+    counts: dict[str, int] = {}
+    for c in commits:
+        if c["repo"] != login and c["at"].astimezone(TIMEZONE).date() >= since:
+            counts[c["repo"]] = counts.get(c["repo"], 0) + 1
+    return sorted(counts.items(), key=lambda kv: kv[1], reverse=True)
+
+
+def load_average(commits: list, today: date) -> tuple[float, float, float]:
+    """Commits per day over the last 1, 7 and 30 local days, like `uptime`'s load average."""
+    local = [c["at"].astimezone(TIMEZONE).date() for c in commits]
+    return tuple(sum(1 for d in local if d > today - timedelta(days=n)) / n for n in (1, 7, 30))
 
 
 def detection_summary(detections: list) -> str:
@@ -440,14 +434,12 @@ def arm_fk(shoulder: float, elbow: float, l1: float, l2: float) -> tuple[float, 
 
 def window(
     t: Theme, width: int, height: int, title: str, label: str, body: str, css: str = "", desc: str = "",
-    chrome: str = "terminal",
 ) -> str:
-    """Card frame around a body: chrome is "terminal" (title bar), "hud" (camera viewfinder) or "blueprint".
+    """Terminal window chrome around a card body.
 
     `label` becomes the SVG <title>, `desc` a plain-text summary of the data for screen readers.
     """
     desc = " ".join((desc or label).split())
-    frame = {"terminal": _terminal_chrome, "hud": _hud_chrome, "blueprint": _blueprint_chrome}[chrome]
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="card-title card-desc">
 <title id="card-title">{escape(label)}</title>
 <desc id="card-desc">{escape(desc)}</desc>
@@ -462,7 +454,7 @@ text {{ font-family: {FONT}; }}
 {css}
 @media (prefers-reduced-motion: reduce) {{ * {{ animation: none !important; }} }}
 </style>
-{frame(t, width, height, title)}
+{_terminal_chrome(t, width, height, title)}
 {body}
 </svg>
 """
@@ -482,32 +474,6 @@ def _terminal_chrome(t: Theme, width: int, height: int, title: str) -> str:
 <text class="tb" x="{width / 2:g}" y="19" text-anchor="middle">{escape(title)}</text>"""
 
 
-def _hud_chrome(t: Theme, width: int, height: int, title: str) -> str:
-    """Camera viewfinder: corner brackets, uppercase title, blinking REC dot."""
-    m, arm = 10, 22
-    corners = "".join(
-        f'<path d="M{x} {y + dy * arm} V{y} H{x + dx * arm}" fill="none" stroke="{t.cyan}" stroke-width="2"/>'
-        for x, y, dx, dy in ((m, m, 1, 1), (width - m, m, -1, 1), (m, height - m, 1, -1), (width - m, height - m, -1, -1))
-    )
-    return f"""<rect width="{width}" height="{height}" rx="10" fill="{t.bg}"/>
-<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="9.5" fill="none" stroke="{t.line}"/>
-{corners}
-<text class="hd" x="28" y="32" fill="{t.cyan}">{escape(title.upper())}</text>
-<circle class="cur" cx="{width - 78}" cy="28" r="5" fill="{t.red}"/>
-<text class="hd" x="{width - 66}" y="32" fill="{t.red}">REC</text>"""
-
-
-def _blueprint_chrome(t: Theme, width: int, height: int, title: str) -> str:
-    """Engineering drawing: faint grid, border and a title tag."""
-    return f"""<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-<path d="M20 0 H0 V20" fill="none" stroke="{t.line}" stroke-width="1" opacity=".55"/></pattern>
-<rect width="{width}" height="{height}" rx="10" fill="{t.bg}"/>
-<rect x="8" y="8" width="{width - 16}" height="{height - 16}" rx="4" fill="url(#grid)"/>
-<rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="9.5" fill="none" stroke="{t.line}"/>
-<rect x="8.5" y="8.5" width="{width - 17}" height="{height - 17}" rx="4" fill="none" stroke="{t.blue}" stroke-opacity=".45"/>
-<text class="hd" x="28" y="32" fill="{t.blue}">{escape(title.upper())}</text>"""
-
-
 def prompt(t: Theme, x: int, y: int, command: str) -> str:
     """A shell prompt line followed by a blinking block cursor."""
     text = (
@@ -521,6 +487,11 @@ def prompt(t: Theme, x: int, y: int, command: str) -> str:
 
 
 # ---------------------------------------------------------------- cards
+
+
+def under_prompt(t: Theme, command: str, body: str, dy: int = 28) -> str:
+    """A prompt line on top and the card body shifted down below it."""
+    return prompt(t, 24, 58, command) + f'\n<g transform="translate(0,{dy})">\n{body}\n</g>'
 
 
 def heatmap_card(user: dict, t: Theme, today: date) -> str:
@@ -702,48 +673,9 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
         + (f" A robot arm animation picks the busiest recent days: {picked_txt}." if picks else "")
     )
     return window(
-        t, width, row_y + 40, "cell-01 · contribution sorter", f"Contributions of {user['login']}", body, css, desc,
-        chrome="blueprint",
+        t, width, row_y + 40 + 28, f"{PROMPT_HOST}: ~/contributions", f"Contributions of {user['login']}",
+        under_prompt(t, "git log --since='1 year ago' | heatmap --arm", body), css, desc,
     )
-
-
-def projects_card(user: dict, t: Theme) -> str:
-    projects = pick_projects(user)
-    # A description gets its own `# comment` line under the repo, so rows grow when any repo has one.
-    step = 46 if any(r.get("description") for r in projects) else 26
-    rows = []
-    for i, repo in enumerate(projects):
-        y = 92 + i * step
-        lang = repo.get("primaryLanguage") or {}
-        pushed = _fmt(date.fromisoformat(repo["pushedAt"][:10])) if repo.get("pushedAt") else "-"
-        lang_svg = ""
-        if lang.get("name"):
-            lang_svg = (
-                f'<circle cx="{575}" cy="{y - 4}" r="4" fill="{readable(lang.get("color") or t.comment, t)}"/>'
-                f'<text class="l" x="586" y="{y}">{escape(lang["name"])}</text>'
-            )
-        desc = _short(repo.get("description") or "", 90)
-        desc_svg = f'<text class="ds" x="256" y="{y + 19}"># {escape(desc)}</text>' if desc else ""
-        rows.append(
-            f'<g class="row" style="animation-delay:{i * 80}ms">'
-            f'<text class="pm" x="24" y="{y}">drwxr-xr-x</text>'
-            f'<text class="st" x="128" y="{y}">★ {repo["stargazerCount"]}</text>'
-            f'<text class="dt" x="186" y="{y}">{pushed}</text>'
-            f'<text class="nm" x="256" y="{y}">{escape(_short(repo["name"], 34))}</text>'
-            f"{lang_svg}{desc_svg}</g>"
-        )
-    if not rows:
-        rows.append(f'<text class="ds" x="24" y="92">no public repositories yet</text>')
-    height = 92 + max(len(projects), 1) * step - (step - 26) // 2
-    body = "\n".join([prompt(t, 24, 58, "ls -lt ~/projects"), *rows])
-    css = (
-        f".pm, .dt {{ font-size: 13px; fill: {t.comment}; }}\n.st {{ font-size: 13px; fill: {t.yellow}; }}\n"
-        f".nm {{ font-size: 14px; font-weight: 700; fill: {t.blue}; }}\n"
-        f".l {{ font-size: 13px; fill: {t.fg_dim}; }}\n.ds {{ font-size: 13px; fill: {t.comment}; }}\n"
-        ".row { animation: fade .45s ease-out both; }"
-    )
-    desc = "; ".join(f"{r['name']}: {r.get('description') or 'no description'}" for r in projects) or "No public repositories yet."
-    return window(t, 1000, height, f"{PROMPT_HOST}: ~/projects", f"Projects by {user['login']}", body, css, desc)
 
 
 def hero_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
@@ -862,119 +794,130 @@ def hero_card(user: dict, cfg: dict, t: Theme, today: date) -> str:
         ".grow { animation: grow 1s cubic-bezier(.2,.8,.2,1) both; transform-box: fill-box; transform-origin: left center; }\n"
         "@keyframes grow { from { transform: scaleX(0); } }"
     )
-    title = " · ".join(p for p in (name, cfg.get("handle"), "ai / ml & robotics") if p)
-    return window(t, width, y + 26, title, f"About {name}", "\n".join(parts), css, " ".join(summary), chrome="hud")
+    return window(
+        t, width, y + 26 + 28, f"{PROMPT_HOST}: ~", f"About {name}",
+        under_prompt(t, "whoami --verbose", "\n".join(parts)), css, " ".join(summary),
+    )
 
 
-def clock_card(user: dict, t: Theme) -> str:
-    """Commit radar: hour of day around the dial, weekday as ring (Sun inside), a sweep lights each blip."""
+def htop_card(user: dict, t: Theme, today: date) -> str:
+    """Projects as processes: the busiest repos of the last 90 days, topped up with pinned ones."""
     commits = user.get("commits") or []
-    grid = commit_punchcard(commits)
-    peak = max(max(row) for row in grid)
-    width, height, cx, cy, r_in, r_out, period = 1000, 370, 196, 206, 34, 118, 6
-    ring = (r_out - r_in) / 6
+    busy = busiest_repos(commits, user["login"], today)
+    by_name = {r["name"]: r for r in user["repositories"]["nodes"]}
+    counts = dict(busy)
+    rows = [by_name[name] for name, _ in busy if name in by_name]
+    rows += [r for r in pick_projects(user) if r["name"] not in counts]
+    rows = rows[:6]
+    size = {r["name"]: sum(e["size"] for e in r["languages"]["edges"]) for r in user["repositories"]["nodes"]}
+    top = max([counts.get(r["name"], 0) for r in rows] + [1])
 
-    def at(radius: float, hour: float) -> tuple[float, float]:
-        angle = math.radians(hour * 15 - 90)  # 00:00 at the top, clockwise
-        return cx + radius * math.cos(angle), cy + radius * math.sin(angle)
-
-    parts = [f'<circle cx="{cx}" cy="{cy}" r="{r_out + 12}" fill="{t.bg_dark}" stroke="{t.line}"/>']
-    for d in range(7):
-        parts.append(f'<circle cx="{cx}" cy="{cy}" r="{r_in + d * ring:.1f}" fill="none" stroke="{t.line}" stroke-dasharray="2 4"/>')
-    for h in range(0, 24, 3):
-        x1, y1 = at(r_in - 6, h)
-        x2, y2 = at(r_out + 12, h)
-        lx, ly = at(r_out + 26, h)
-        parts.append(
-            f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{t.line}"/>'
-            f'<text class="m" x="{lx:.1f}" y="{ly + 4:.1f}" text-anchor="middle">{h:02d}</text>'
-        )
-    # Sweep: a fading wedge plus a bright leading edge, rotating once per `period` seconds.
-    wedge = []
-    for k in range(12):
-        a0, a1 = -90 - (k + 1) * 3, -90 - k * 3
-        p0 = (cx + r_out * math.cos(math.radians(a0)), cy + r_out * math.sin(math.radians(a0)))
-        p1 = (cx + r_out * math.cos(math.radians(a1)), cy + r_out * math.sin(math.radians(a1)))
-        wedge.append(
-            f'<path d="M{cx} {cy} L{p0[0]:.1f} {p0[1]:.1f} A{r_out} {r_out} 0 0 1 {p1[0]:.1f} {p1[1]:.1f} Z" '
-            f'fill="{t.green}" opacity="{0.22 * (1 - k / 12):.3f}"/>'
-        )
-    parts.append(
-        f'<g class="sweep">{"".join(wedge)}<line x1="{cx}" y1="{cy}" x2="{cx}" y2="{cy - r_out}" stroke="{t.green}" stroke-width="2"/></g>'
+    load = load_average(commits, today)
+    meters = (
+        f'<text class="c" x="24" y="88"><tspan fill="{t.cyan}">Tasks:</tspan> {user["repositories"]["totalCount"]} repos, '
+        f'<tspan fill="{t.green}">{len(busy)} running</tspan>'
+        f'<tspan fill="{t.cyan}" dx="24">Load average:</tspan> {load[0]:.2f} {load[1]:.2f} {load[2]:.2f}'
+        f'<tspan fill="{t.cyan}" dx="24">Uptime:</tspan> {uptime(user["createdAt"], today)}</text>'
     )
-    blips = []
-    for d, row in enumerate(grid):
-        for h, n in enumerate(row):
-            if not n:
-                continue
-            f = n / peak
-            x, y = at(r_in + d * ring, h + 0.5)
-            delay = period * (h + 0.5) / 24 - period  # negative: in phase with the sweep from the start
-            blips.append(
-                f'<circle class="blip" style="animation-delay:{delay:.2f}s" cx="{x:.1f}" cy="{y:.1f}" r="{2.5 + 4.5 * f ** 0.5:.1f}" '
-                f'fill="{t.levels[min(4, 1 + int(f * 4))] if f < 0.75 else t.green}">'
-                f"<title>{WEEKDAYS[d]} {h:02d}:00: {n} commits</title></circle>"
-            )
-    parts.extend(blips)
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="3" fill="{t.green}"/>')
-    parts.append(f'<text class="m" x="{cx}" y="{cy + r_in - 8:.1f}" text-anchor="middle">Sun</text>')
-    parts.append(f'<text class="m" x="{cx}" y="{cy + r_out - 4:.1f}" text-anchor="middle">Sat</text>')
-
-    # Readout panel.
-    px = 440
-    kind = chronotype(grid)
-    if kind:
-        label, pct, start, end = kind
-        pd, ph = max(((d, h) for d in range(7) for h in range(24)), key=lambda dh: grid[dh[0]][dh[1]])
-        rows = [
-            ("MODE", label, t.green),
-            ("BAND", f"{pct}% of commits {start:02d}:00-{end:02d}:00", t.fg),
-            ("PEAK", f"{WEEKDAYS[pd]} {ph:02d}:00", t.yellow),
-            ("TRACKS", f"{len(commits)} commits / 365 days", t.fg),
-        ]
-        summary = f"{label}, {pct}% of commits between {start:02d}:00 and {end:02d}:00, peak {WEEKDAYS[pd]} {ph:02d}:00, {len(commits)} commits in the last year (UTC+7)."
-    else:
-        rows = [("MODE", "no contacts", t.comment)]
-        summary = "No commits in the last year."
-    for k, (key, value, color) in enumerate(rows):
-        y = 90 + k * 30
+    header_y = 116
+    columns = ((24, "PID"), (84, "STAR"), (144, "CPU% (commits 90d)"), (360, "MEM"), (436, "LANG"), (556, "COMMAND"))
+    parts = [
+        prompt(t, 24, 58, "htop --user suriyen --sort-key PERCENT_CPU"),
+        meters,
+        f'<rect x="16" y="{header_y - 14}" width="968" height="20" fill="{t.green}"/>',
+        *(f'<text class="hh" x="{x}" y="{header_y}" fill="{t.bg}">{label}</text>' for x, label in columns),
+    ]
+    for i, repo in enumerate(rows):
+        y = header_y + 26 + i * 24
+        n = counts.get(repo["name"], 0)
+        filled = round(12 * n / top)
+        lang = repo.get("primaryLanguage") or {}
+        color = readable(lang.get("color") or t.comment, t)
+        name = _short(repo["name"], 30)
+        desc = _short(repo.get("description") or "", max(0, 50 - len(name)))
+        selected = f'<rect x="16" y="{y - 15}" width="968" height="22" fill="{t.line}" opacity=".6"/>' if i == 0 else ""
         parts.append(
-            f'<g class="ln" style="animation-delay:{k * 120}ms"><text class="hd" x="{px}" y="{y}" fill="{t.comment}">{key}</text>'
-            f'<text class="rv" x="{px + 100}" y="{y}" fill="{color}">{escape(value)}</text></g>'
+            f'<g class="row" style="animation-delay:{i * 90}ms">{selected}'
+            f'<text class="c" x="24" y="{y}">{1000 + i * 37}</text>'
+            f'<text class="c" x="84" y="{y}" fill="{t.yellow}">★{repo["stargazerCount"]}</text>'
+            f'<text class="c" x="144" y="{y}">[<tspan fill="{t.green}">{"|" * filled}</tspan>'
+            f'<tspan fill="{t.line}">{"·" * (12 - filled)}</tspan>]<tspan dx="10">{n}</tspan></text>'
+            f'<text class="c" x="360" y="{y}">{size.get(repo["name"], 0) / 1024:,.0f}K</text>'
+            f'<circle cx="440" cy="{y - 4}" r="4" fill="{color}"/><text class="c" x="450" y="{y}">{escape(lang.get("name", "-"))}</text>'
+            f'<text class="c" x="556" y="{y}"><tspan fill="{t.blue}" font-weight="700">{escape(name)}</tspan>'
+            + (f'<tspan fill="{t.comment}" dx="10">{escape(desc)}</tspan>' if desc else "")
+            + "</text></g>"
         )
-    hours = [sum(row[h] for row in grid) for h in range(24)]
-    top = max(hours) or 1
-    bx, by, bw, bh = px, 322, 22, 90
-    parts.append(f'<text class="hd" x="{px}" y="{by - bh - 14}" fill="{t.comment}">COMMITS BY HOUR (UTC+7)</text>')
-    for h, n in enumerate(hours):
-        hgt = max(2, bh * n / top)
+    y = header_y + 26 + len(rows) * 24 + 10
+    x = 16.0
+    for key, label in (("F1", "Help"), ("F3", "Search"), ("F5", "Tree"), ("F6", "SortBy"), ("F9", "Kill"), ("F10", "Quit")):
+        kw, lw = len(key) * 7.8, len(label) * 7.8 + 10
         parts.append(
-            f'<rect class="bar" style="animation-delay:{h * 30}ms" x="{bx + h * bw}" y="{by - hgt:.1f}" width="{bw - 4}" height="{hgt:.1f}" rx="2" '
-            f'fill="{t.green if n == top and n else t.blue if n else t.line}"><title>{h:02d}:00: {n}</title></rect>'
+            f'<text class="c" x="{x:.1f}" y="{y + 6}" fill="{t.fg}">{key}</text>'
+            f'<rect x="{x + kw + 1:.1f}" y="{y - 8}" width="{lw:.1f}" height="18" fill="{t.cyan}"/>'
+            f'<text class="c" x="{x + kw + 6:.1f}" y="{y + 6}" fill="{t.bg}">{label}</text>'
         )
-    parts.append("".join(f'<text class="m" x="{bx + h * bw + (bw - 4) / 2}" y="{by + 16}" text-anchor="middle">{h:02d}</text>' for h in range(0, 24, 3)))
+        x += kw + lw + 14
     css = (
-        f".m {{ font-size: 11px; fill: {t.comment}; }}\n.rv {{ font-size: 15px; font-weight: 700; }}\n"
-        f".sweep {{ transform-box: view-box; transform-origin: {cx}px {cy}px; animation: spin {period}s linear infinite; }}\n"
-        "@keyframes spin { to { transform: rotate(360deg); } }\n"
-        f".blip {{ animation: ping {period}s linear infinite; }}\n"
-        "@keyframes ping { 0% { opacity: 1; } 60% { opacity: .35; } 100% { opacity: .35; } }\n"
-        ".ln { animation: fade .45s ease-out both; }\n"
-        ".bar { animation: rise .6s ease-out both; transform-box: fill-box; transform-origin: bottom; }\n"
-        "@keyframes rise { from { transform: scaleY(0); } }"
+        ".c { font-size: 13px; }\n.hh { font-size: 12px; font-weight: 700; }\n"
+        ".row { animation: fade .45s ease-out both; }"
     )
-    return window(t, width, height, "commit radar · utc+7", f"Commit radar for {user['login']}", "\n".join(parts), css, summary, chrome="hud")
+    desc = "; ".join(f"{r['name']}: {counts.get(r['name'], 0)} commits in 90 days" for r in rows) or "No repositories yet."
+    # Default text color on a group, so per-element fill attributes still win (a CSS fill would override them).
+    body = f'<g fill="{t.fg_dim}">\n' + "\n".join(parts) + "\n</g>"
+    return window(t, 1000, y + 30, f"{PROMPT_HOST}: htop", f"Projects of {user['login']} as processes", body, css, desc)
+
+
+def pacman_card(roadmap: dict, t: Theme, today: date) -> str:
+    """What I am learning, as a `pacman -Syu` run; progress comes from scripts/roadmap.json."""
+    packages = roadmap.get("packages", [])
+    parts = [
+        prompt(t, 24, 58, "sudo pacman -Syu --needed skills"),
+        f'<text class="c" x="24" y="88"><tspan fill="{t.blue}" font-weight="700">::</tspan>'
+        f'<tspan fill="{t.fg}" font-weight="700" dx="8">Starting full skill upgrade...</tspan></text>',
+        f'<text class="c" x="24" y="110"><tspan fill="{t.blue}" font-weight="700">::</tspan>'
+        f'<tspan fill="{t.fg}" dx="8">Retrieving packages...</tspan></text>',
+    ]
+    bar_x, bar_w = 560, 300
+    version = today.strftime("%Y.%m")
+    for i, pkg in enumerate(packages):
+        y = 140 + i * 26
+        pct = max(0, min(100, int(pkg.get("progress", 0))))
+        parts.append(
+            f'<g class="row" style="animation-delay:{i * 120}ms">'
+            f'<text class="c" x="40" y="{y}" fill="{t.fg}">{escape(pkg["name"])}-<tspan fill="{t.comment}">{version}</tspan></text>'
+            f'<text class="d" x="236" y="{y}">{escape(_short(pkg.get("desc", ""), 42))}</text>'
+            f'<text class="c" x="{bar_x - 10}" y="{y}" text-anchor="end">[</text>'
+            f'<rect x="{bar_x}" y="{y - 10}" width="{bar_w}" height="11" fill="{t.line}" opacity=".5"/>'
+            f'<rect class="fill" style="animation-delay:{300 + i * 250}ms" x="{bar_x}" y="{y - 10}" width="{bar_w * pct / 100:.0f}" height="11" fill="{t.green}"/>'
+            f'<text class="c" x="{bar_x + bar_w + 10}" y="{y}">]<tspan dx="10">{pct}%</tspan></text></g>'
+        )
+    y = 140 + len(packages) * 26 + 10
+    if roadmap.get("note"):
+        parts.append(
+            f'<text class="c" x="24" y="{y}"><tspan fill="{t.yellow}" font-weight="700">warning:</tspan>'
+            f'<tspan dx="8">{escape(roadmap["note"])}</tspan></text>'
+        )
+        y += 24
+    css = (
+        f".c {{ font-size: 13px; }}\n.d {{ font-size: 12px; fill: {t.comment}; }}\n"
+        ".row { animation: fade .45s ease-out both; }\n"
+        ".fill { animation: grow 1.6s ease-out both; transform-box: fill-box; transform-origin: left center; }\n"
+        "@keyframes grow { from { transform: scaleX(0); } }"
+    )
+    desc = "Learning: " + "; ".join(f"{p.get('desc') or p['name']} ({p.get('progress', 0)}%)" for p in packages) + "."
+    body = f'<g fill="{t.fg_dim}">\n' + "\n".join(parts) + "\n</g>"
+    return window(t, 1000, y, f"{PROMPT_HOST}: ~", "Roadmap", body, css, desc)
 
 
 def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str]:
-    """All cards for one theme. config: {"hero": {...} | None} (from scripts/hero.json)."""
-    cards = {
-        "heatmap": heatmap_card(user, t, today),
-        "projects": projects_card(user, t),
-    }
+    """All cards for one theme. config: {"hero": {...} | None, "roadmap": {...} | None} (scripts/*.json)."""
+    cards = {"heatmap": heatmap_card(user, t, today)}
     # A card whose data could not be fetched is skipped, so the last good copy stays in the repo.
     if user.get("commits") is not None:
-        cards["clock"] = clock_card(user, t)
+        cards["projects"] = htop_card(user, t, today)
+    if config.get("roadmap"):
+        cards["roadmap"] = pacman_card(config["roadmap"], t, today)
     if config.get("hero"):
         cards["hero"] = hero_card(user, config["hero"], t, today)
     return {f"{name}{t.suffix}.svg": svg for name, svg in cards.items()}
@@ -983,6 +926,7 @@ def render_all(user: dict, config: dict, t: Theme, today: date) -> dict[str, str
 def load_config(directory: Path) -> dict:
     return {
         "hero": load_json(directory / "hero.json"),
+        "roadmap": load_json(directory / "roadmap.json"),
     }
 
 
@@ -991,7 +935,7 @@ def main() -> None:
     parser.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER", "suriyen-creator"))
     parser.add_argument("--out", default="assets/cards", type=Path)
     parser.add_argument("--config", default=Path(__file__).parent, type=Path,
-                        help="directory with hero.json")
+                        help="directory with hero.json and roadmap.json")
     args = parser.parse_args()
 
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")

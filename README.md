@@ -47,38 +47,22 @@ role:     Model training, edge vision inference, remote compute via Parsec
 
 ---
 
-### Commit rhythm
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock-light.svg" />
-    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/clock.svg" alt="Commit radar: commits by weekday and hour (UTC+7)" width="100%" />
-  </picture>
-</p>
-
----
-
 ### Projects
 
 <p align="center">
   <a href="https://github.com/suriyen-creator?tab=repositories">
     <picture>
       <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/projects-light.svg" />
-      <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/projects.svg" alt="Pinned projects" width="100%" />
+      <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/projects.svg" alt="Busiest repositories of the last 90 days, htop style" width="100%" />
     </picture>
   </a>
 </p>
 
 ---
 
-<details>
-<summary><b>Exploring and roadmap</b> · ROS 2, edge AI, Rust, embedded vision</summary>
-
-```text
-[~] ROS 2 (Robot Operating System) nodes for articulated robot arms
-[~] Edge AI model quantization with ONNX Runtime & TensorRT
-[~] Rust for high-throughput sensor telemetry and CLI tools
-[~] Real-time vision feedback loops on embedded Linux
-```
-
-</details>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/roadmap-light.svg" />
+    <img src="https://github.com/suriyen-creator/suriyen-creator/raw/main/assets/cards/roadmap.svg" alt="Learning roadmap: ROS 2 arm nodes, edge AI quantization with ONNX Runtime and TensorRT, Rust telemetry, real-time vision on embedded Linux" width="100%" />
+  </picture>
+</p>

@@ -144,18 +144,14 @@ class HelperTests(unittest.TestCase):
 
 
 class CommitTests(unittest.TestCase):
-    def test_punchcard_uses_local_time(self):
-        # 18:30 UTC on Wednesday Dec 2 is 01:30 on Thursday in Thailand (UTC+7).
-        grid = gc.commit_punchcard([commit("r", "2026-12-02T18:30:00", "x")])
-        self.assertEqual(grid[4][1], 1)
-        self.assertEqual(sum(map(sum, grid)), 1)
-
-    def test_chronotype_picks_busiest_band_across_midnight(self):
-        commits = [commit("r", f"2026-12-0{d}T{h}:00:00", "x") for d in (1, 2) for h in ("17", "18")]  # 00-01 local
-        commits.append(commit("r", "2026-12-03T03:00:00", "x"))  # 10:00 local
-        label, pct, start, end = gc.chronotype(gc.commit_punchcard(commits))
-        self.assertEqual((label, pct, start, end), ("night owl", 80, 23, 5))
-        self.assertIsNone(gc.chronotype([[0] * 24 for _ in range(7)]))
+    def test_busiest_repos_and_load_average(self):
+        commits = fixture_user()["commits"]
+        self.assertEqual(gc.busiest_repos(commits, "octo", TODAY), [("robot-arm", 2), ("dotfiles", 1)])
+        self.assertEqual(gc.busiest_repos(commits, "octo", TODAY, days=3), [("robot-arm", 1)])
+        one, week, month = gc.load_average(commits, TODAY)
+        self.assertEqual(one, 1.0)  # Dec 3 01:30 local
+        self.assertAlmostEqual(week, 4 / 7)
+        self.assertAlmostEqual(month, 4 / 30)
 
     def test_now_training_skips_profile_repo_and_marks_active_days(self):
         status = gc.now_training(fixture_user()["commits"], "octo", TODAY)
@@ -202,7 +198,7 @@ class RenderTests(unittest.TestCase):
         user = fixture_user()
         user["commits"], user["avatarData"] = None, None
         cards = gc.render_all(user, {}, gc.NIGHT, TODAY)
-        for skipped in ("clock.svg", "hero.svg"):
+        for skipped in ("projects.svg", "hero.svg", "roadmap.svg"):
             self.assertNotIn(skipped, cards)
 
     def test_heatmap_card_includes_totals_row(self):
@@ -231,9 +227,21 @@ class RenderTests(unittest.TestCase):
         self.assertIn("hand 0.91", svg)
         self.assertIn("robot-arm", svg)  # now training: newest non-profile repo
 
-    def test_projects_card_shows_description_line(self):
-        svg = gc.projects_card(fixture_user(), gc.NIGHT)
-        self.assertIn("# Dobot control with YOLO", svg)
+
+    def test_htop_card_ranks_busy_repos_first(self):
+        svg = gc.htop_card(fixture_user(), gc.NIGHT, TODAY)
+        ET.fromstring(svg)
+        self.assertLess(svg.index(">robot-arm<"), svg.index(">dotfiles<"))
+        self.assertIn("Dobot control with YOLO", svg)
+        self.assertNotIn(">octo<", svg)
+
+    def test_pacman_card_clamps_progress_and_escapes(self):
+        roadmap = {"packages": [{"name": "a<b", "desc": "x & y", "progress": 140}], "note": "soon"}
+        svg = gc.pacman_card(roadmap, gc.DAY, TODAY)
+        ET.fromstring(svg)
+        self.assertIn("a&lt;b-<tspan", svg)
+        self.assertIn("100%", svg)
+        self.assertIn("warning:", svg)
 
 
 if __name__ == "__main__":

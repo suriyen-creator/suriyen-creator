@@ -1,0 +1,25 @@
+{
+  "packages": [
+    {
+      "name": "ros2-arm-nodes",
+      "desc": "ROS 2 nodes for articulated robot arms",
+      "progress": 35
+    },
+    {
+      "name": "edge-ai-quant",
+      "desc": "Edge AI quantization: ONNX Runtime & TensorRT",
+      "progress": 55
+    },
+    {
+      "name": "rust-telemetry",
+      "desc": "Rust for high-throughput sensor telemetry & CLI",
+      "progress": 20
+    },
+    {
+      "name": "vision-loop",
+      "desc": "Real-time vision feedback loops on embedded Linux",
+      "progress": 40
+    }
+  ],
+  "note": "ros2-arm-nodes: still compiling, check back next week"
+}
