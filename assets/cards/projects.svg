@@ -28,7 +28,7 @@ text { font-family: 'JetBrains Mono','Fira Code','Cascadia Code','SF Mono',Conso
 <g fill="#a9b1d6">
 <text class="p" x="24" y="58"><tspan fill="#9ece6a">suriyen@workstation</tspan><tspan fill="#c0caf5">:</tspan><tspan fill="#7aa2f7">~</tspan><tspan fill="#c0caf5">$ htop --user suriyen --sort-key PERCENT_CPU</tspan></text>
 <rect class="cur" x="531" y="47" width="8" height="14" fill="#a9b1d6"/>
-<text class="c" x="24" y="88"><tspan fill="#7dcfff">Tasks:</tspan> 15 repos, <tspan fill="#9ece6a">9 running</tspan><tspan fill="#7dcfff" dx="24">Load average:</tspan> 0.00 0.57 1.43<tspan fill="#7dcfff" dx="24">Uptime:</tspan> 1y 3mo</text>
+<text class="c" x="24" y="88"><tspan fill="#7dcfff">Tasks:</tspan> 15 repos, <tspan fill="#9ece6a">9 running</tspan><tspan fill="#7dcfff" dx="24">Load average:</tspan> 0.00 0.29 1.43<tspan fill="#7dcfff" dx="24">Uptime:</tspan> 1y 3mo</text>
 <rect x="16" y="102" width="968" height="20" fill="#9ece6a"/>
 <text class="hh" x="24" y="116" fill="#1a1b26">PID</text>
 <text class="hh" x="84" y="116" fill="#1a1b26">STAR</text>
