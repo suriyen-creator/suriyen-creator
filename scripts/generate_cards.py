@@ -415,18 +415,35 @@ def wrap_list(value: str, limit: int, sep: str = " · ") -> list[str]:
     return lines
 
 
-def arm_ik(dx: float, dy: float, l1: float, l2: float) -> tuple[float, float]:
-    """Two-link planar inverse kinematics in screen coordinates (y down): (shoulder, elbow) in degrees."""
-    c = (dx * dx + dy * dy - l1 * l1 - l2 * l2) / (2 * l1 * l2)
-    elbow = math.acos(max(-1.0, min(1.0, c)))
-    shoulder = math.atan2(dy, dx) - math.atan2(l2 * math.sin(elbow), l1 + l2 * math.cos(elbow))
-    return math.degrees(shoulder), math.degrees(elbow)
+# Dobot Magician geometry in millimetres (URDF of jkaniuka/magician_ros2) and joint limits in degrees (Dobot spec).
+# J2 leans the rear arm forward from vertical, J3 pitches the forearm down from horizontal. The parallelogram
+# linkage makes both angles absolute and keeps the tool vertical.
+REAR_ARM, FOREARM, FLANGE, CUP_DROP = 135.0, 147.0, 60.0, 69.0
+SHOULDER_HEIGHT, CRANK, MAX_REACH = 131.0, 46.0, 320.0
+J2_LIMITS, J3_LIMITS, FOLD_LIMIT = (-5.0, 90.0), (-15.0, 90.0), 70.0
 
 
-def arm_fk(shoulder: float, elbow: float, l1: float, l2: float) -> tuple[float, float]:
-    """End-effector offset from the base for joint angles in degrees."""
-    a, b = math.radians(shoulder), math.radians(shoulder + elbow)
-    return l1 * math.cos(a) + l2 * math.cos(b), l1 * math.sin(a) + l2 * math.sin(b)
+def magician_fk(j2: float, j3: float) -> tuple[float, float]:
+    """Suction cup tip as (reach, height) from the shoulder joint."""
+    a, b = math.radians(j2), math.radians(j3)
+    return (
+        REAR_ARM * math.sin(a) + FOREARM * math.cos(b) + FLANGE,
+        REAR_ARM * math.cos(a) - FOREARM * math.sin(b) - CUP_DROP,
+    )
+
+
+def magician_ik(reach: float, height: float) -> tuple[float, float] | None:
+    """Joint angles (J2, J3) that put the cup tip at (reach, height), or None if the real arm cannot get there."""
+    x, z = reach - FLANGE, height + CUP_DROP
+    dist = math.hypot(x, z)
+    if reach > MAX_REACH or not abs(REAR_ARM - FOREARM) < dist < REAR_ARM + FOREARM:
+        return None
+    at_shoulder = math.acos((REAR_ARM**2 + dist**2 - FOREARM**2) / (2 * REAR_ARM * dist))
+    j2 = math.degrees(math.atan2(x, z) - at_shoulder)  # elbow up
+    ex, ez = REAR_ARM * math.sin(math.radians(j2)), REAR_ARM * math.cos(math.radians(j2))
+    j3 = math.degrees(math.atan2(ez - z, x - ex))
+    ok = J2_LIMITS[0] <= j2 <= J2_LIMITS[1] and J3_LIMITS[0] <= j3 <= J3_LIMITS[1] and j3 - j2 <= FOLD_LIMIT
+    return (j2, j3) if ok else None
 
 
 # ---------------------------------------------------------------- drawing
@@ -494,14 +511,49 @@ def under_prompt(t: Theme, command: str, body: str, dy: int = 28) -> str:
     return prompt(t, 24, 58, command) + f'\n<g transform="translate(0,{dy})">\n{body}\n</g>'
 
 
-def heatmap_card(user: dict, t: Theme, today: date) -> str:
-    """Contribution calendar on a robot cell: a top-down Dobot arm picks the busiest recent days into a bin.
+def magician_svg(t: Theme, x: float, y: float, scale: float) -> str:
+    """Side view of the Magician with its shoulder joint at (x, y), traced from the real meshes (magician.json).
 
-    Streaks and key totals sit underneath. Without animation the arm rests over the bin and every cell is in place.
+    The groups .j2, .j3, .lv, .cr and .rd are rotated by CSS; everything else is rigid.
+    """
+    parts = json.loads((Path(__file__).parent / "magician.json").read_text(encoding="utf-8"))["parts"]
+    paint = {
+        "shell": ("#8f95ae", "#b3b8cc", "#d0d4e2", "#eceef6") if t.dark else ("#a9afc4", "#cdd1df", "#e9ebf2", "#ffffff"),
+        "plate": ("#30344a", "#3a3f57", "#454b66", "#535a78") if t.dark else ("#30354a", "#3b4158", "#474d66", "#555c77"),
+        "metal": ("#6b7189", "#868ca4", "#a3a9bf", "#c3c7d8"),
+        "led": (t.green,) * 4,
+    }
+    outline = "#0d0e15" if t.dark else "#4a5070"
+
+    def draw(name: str) -> str:
+        return "".join(
+            f'<path d="{d}" fill="{outline}" stroke="{outline}" stroke-width="2.4" stroke-linejoin="round"/>' if kind == "edge"
+            else f'<path d="{d}" fill="{paint[kind][shade]}" fill-rule="evenodd"/>'
+            for kind, shade, d in parts[name]
+        )
+
+    # The meshes leave out the passive rod that drives the forearm from the J3 motor; it runs parallel to the rear arm.
+    def rod(width: float, color: str) -> str:
+        return f'<path d="M0 0V{-REAR_ARM:g}" stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>'
+
+    return (
+        f'<g fill-rule="evenodd" transform="translate({x:g},{y:g}) scale({scale:g})">'
+        f'<g class="cr"><g transform="translate({CRANK:g},0)"><g class="rd">{rod(10.4, outline)}{rod(8, paint["metal"][0])}</g></g></g>'
+        f'<g class="j2"><g transform="translate(0,{-REAR_ARM:g})"><g class="j3">'
+        f'<g transform="translate({-FOREARM:g},0)"><g class="lv">{draw("tool")}{draw("wrist")}</g></g>'
+        f'{draw("fore")}</g></g>{draw("rear")}</g>'
+        f'{draw("turret")}{draw("base")}</g>'
+    )
+
+
+def heatmap_card(user: dict, t: Theme, today: date) -> str:
+    """Contribution calendar with a Dobot Magician beside it that sucks up the busiest recent days and drops them in a bin.
+
+    Streaks and key totals sit underneath. Without animation the arm rests beside the grid and every cell is in place.
     """
     calendar = user["contributionsCollection"]["contributionCalendar"]
     weeks = calendar["weeks"]
-    width, cell, step, x0, y0 = 1000, 12, 15, 64, 76
+    width, cell, step, x0, y0 = 1000, 11, 14, 64, 76
     groups, months, cells = [], [], []
     last_month, last_label_week = None, -10
     for w, week in enumerate(weeks):
@@ -514,13 +566,23 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
         last_month = month
         for day in days:
             cells.append((x0 + w * step, y0 + day["weekday"] * step, day))
-    # --- the arm: base right of the grid, bin above it.
-    base, l1, l2 = (918.0, 196.0), 104.0, 100.0
-    bin_c = (952.0, 98.0)
-    slots = [(bin_c[0] + sx, bin_c[1] + sy) for sy in (-7, 7) for sx in (-9, 9)]
+    # --- the arm: standing on a table right of the grid, reaching left; bin on the table in front of it.
+    table, scale, base_x = 252.0, 0.72, 919.0
+    shoulder_y = table - SHOULDER_HEIGHT * scale
+
+    def pose(x: float, y: float) -> tuple[float, float] | None:
+        return magician_ik((base_x - x) / scale, (shoulder_y - y) / scale)
+
+    def tip(joints: tuple[float, float]) -> tuple[float, float]:
+        reach, height = magician_fk(*joints)
+        return base_x - reach * scale, shoulder_y - height * scale
+
+    # Pick and place points are where the cup touches: the middle of a cell's top edge.
+    hover = 16
+    slots = [(743.0 + 15 * n, table - 4 - cell) for n in range(4)]
     reach = [
         (x, y, day) for x, y, day in cells
-        if day["contributionCount"] and abs(l1 - l2) + 20 <= math.dist(base, (x + cell / 2, y + cell / 2)) <= l1 + l2 - 6
+        if day["contributionCount"] and pose(x + cell / 2, y) and pose(x + cell / 2, y - hover)
     ]
     picks = sorted(reach, key=lambda c: (c[2]["contributionCount"], c[2]["date"]), reverse=True)[: len(slots)]
     picked = {day["date"]: k for k, (_, _, day) in enumerate(picks)}
@@ -535,30 +597,31 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
         )
     groups.append(f'<g class="wk">{"".join(rects)}</g>')
 
-    def pose(point: tuple[float, float]) -> tuple[float, float]:
-        return arm_ik(point[0] - base[0], point[1] - base[1], l1, l2)
+    rest = (0.0, 60.0)  # rear arm upright, forearm folded: clear of the grid
+    # Timeline of (time, joint pose): hover, go down, grip, lift, carry, lower, release, lift.
+    keys, events, clock = [(0.0, rest)], [], 0.0
 
-    travel, dwell = 1.3, 0.35
-    rest = pose(bin_c)
-    # Timeline of (time, joint pose): bin -> cell -> slot in the bin, per pick.
-    keys, events, clock = [(0.0, rest)], [], 0.5
-    keys.append((clock, rest))
-    for k, (x, y, day) in enumerate(picks):
-        target = pose((x + cell / 2, y + cell / 2))
-        clock += travel
-        keys.append((clock, target))
+    def move(duration: float, joints: tuple[float, float]) -> None:
+        nonlocal clock
+        clock = round(clock + duration, 2)
+        keys.append((clock, joints))
+
+    move(0.5, rest)
+    for k, (x, y, _) in enumerate(picks):
+        cx, (sx, sy) = x + cell / 2, slots[k]
+        move(1.1, pose(cx, y - hover))
+        move(0.4, pose(cx, y))
         grab = clock
-        clock += dwell
-        keys.append((clock, target))
-        clock += travel
-        keys.append((clock, pose(slots[k])))
-        events.append((grab, clock - travel, clock))
-        clock += dwell
-        keys.append((clock, pose(slots[k])))
-    clock += travel
-    keys.append((clock, rest))
-    period = clock + 1.5
-    keys.append((period, rest))
+        move(0.3, pose(cx, y))
+        move(0.3, pose(cx, y - hover))
+        move(1.1, pose(sx, sy - hover))
+        move(0.4, pose(sx, sy))
+        move(0.2, pose(sx, sy))
+        events.append((grab, clock))
+        move(0.3, pose(sx, sy - hover))
+    move(1.0, rest)
+    move(1.5, rest)
+    period = clock
 
     def joints_at(time: float) -> tuple[float, float]:
         for (ta, pa), (tb, pb) in zip(keys, keys[1:]):
@@ -568,25 +631,37 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
                 return pa[0] + (pb[0] - pa[0]) * f, pa[1] + (pb[1] - pa[1]) * f
         return rest
 
-    samples = [round(n * 0.1, 2) for n in range(int(period / 0.1) + 1)]
+    samples = [round(n * 0.1, 2) for n in range(round(period / 0.1) + 1)]
     pct = lambda time: f"{100 * time / period:.2f}%"  # noqa: E731
-    l1_frames = "".join(f"{pct(tm)}{{transform:rotate({joints_at(tm)[0]:.1f}deg)}}" for tm in samples)
-    l2_frames = "".join(f"{pct(tm)}{{transform:rotate({joints_at(tm)[1]:.1f}deg)}}" for tm in samples)
-    anim_css = [
-        f".j1 {{ transform-box: view-box; transform-origin: {base[0]}px {base[1]}px; transform: rotate({rest[0]:.1f}deg); animation: j1 {period:.1f}s linear infinite; }}",
-        f".j2 {{ transform-box: view-box; transform-origin: {base[0] + l1}px {base[1]}px; transform: rotate({rest[1]:.1f}deg); animation: j2 {period:.1f}s linear infinite; }}",
-        f"@keyframes j1 {{ {l1_frames} }}",
-        f"@keyframes j2 {{ {l2_frames} }}",
-    ]
+    # The arm faces left, so leaning forward (J2) and pitching down (J3) are both counter-clockwise on screen.
+    turns = {
+        "j2": lambda j2, j3: -j2,
+        "j3": lambda j2, j3: j2 - j3,
+        "lv": lambda j2, j3: j3,  # cancels the pitch: the tool stays vertical
+        "cr": lambda j2, j3: -j3,
+        "rd": lambda j2, j3: j3 - j2,
+    }
+    anim_css = []
+    for name, turn in turns.items():
+        angles = [f"{turn(*joints_at(tm)):.1f}" for tm in samples]
+        frames = "".join(
+            f"{pct(tm)}{{transform:rotate({angles[n]}deg)}}" for n, tm in enumerate(samples)
+            if n in (0, len(samples) - 1) or not angles[n - 1] == angles[n] == angles[n + 1]  # drop frames inside a pause
+        )
+        anim_css.append(
+            f".{name} {{ transform-origin: 0 0; transform: rotate({turn(*rest):.1f}deg); animation: {name} {period:.1f}s linear infinite; }}"
+            f"@keyframes {name} {{ {frames} }}"
+        )
     carried = []
-    for k, (grab, lift, drop) in enumerate(events):
+    for k, (grab, drop) in enumerate(events):
         x, y, day = picks[k]
-        frames = [f"0%,{pct(grab - 0.05)}{{opacity:0;transform:translate({x + cell / 2:.1f}px,{y + cell / 2:.1f}px)}}"]
-        for tm in [grab + n * 0.1 for n in range(int((drop - grab) / 0.1) + 1)] + [drop]:
-            ex, ey = arm_fk(*joints_at(tm), l1, l2)
-            frames.append(f"{pct(tm)}{{opacity:1;transform:translate({base[0] + ex:.1f}px,{base[1] + ey:.1f}px)}}")
-        frames.append(f"{pct(period - 0.4)}{{opacity:1;transform:translate({slots[k][0]:.1f}px,{slots[k][1]:.1f}px)}}")
-        frames.append(f"{pct(period - 0.1)},100%{{opacity:0;transform:translate({slots[k][0]:.1f}px,{slots[k][1]:.1f}px)}}")
+        frames = [f"0%,{pct(grab - 0.05)}{{opacity:0;transform:translate({x + cell / 2:.1f}px,{y:.1f}px)}}"]
+        for tm in samples:
+            if grab <= tm <= drop:
+                ex, ey = tip(joints_at(tm))
+                frames.append(f"{pct(tm)}{{opacity:1;transform:translate({ex:.1f}px,{ey:.1f}px)}}")
+        place = f"transform:translate({slots[k][0]:.1f}px,{slots[k][1]:.1f}px)"
+        frames.append(f"{pct(period - 0.4)}{{opacity:1;{place}}}{pct(period - 0.1)},100%{{opacity:0;{place}}}")
         anim_css.append(f".c{k} {{ opacity: 0; animation: c{k} {period:.1f}s linear infinite; }}")
         anim_css.append(f"@keyframes c{k} {{ {''.join(frames)} }}")
         anim_css.append(
@@ -594,31 +669,23 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
             f"@keyframes s{k} {{ 0%,{pct(grab - 0.05)}{{opacity:1}} {pct(grab)},{pct(period - 0.2)}{{opacity:.12}} 100%{{opacity:1}} }}"
         )
         carried.append(
-            f'<g class="c{k}"><rect x="{-cell / 2}" y="{-cell / 2}" width="{cell}" height="{cell}" rx="2.5" '
+            f'<g class="c{k}"><rect x="{-cell / 2}" y="0" width="{cell}" height="{cell}" rx="2.5" '
             f'fill="{t.level(day["contributionLevel"])}" stroke="{t.fg}" stroke-width="1"/></g>'
         )
 
-    bx, by = base
+    left, right = slots[0][0] - 11, slots[-1][0] + 11
     tray = (
-        f'<rect x="{bin_c[0] - 24}" y="{bin_c[1] - 18}" width="48" height="36" rx="4" fill="{t.bg_dark}" stroke="{t.comment}" stroke-dasharray="3 3"/>'
-        f'<text class="m" x="{bin_c[0]}" y="{bin_c[1] - 24}" text-anchor="middle">BIN</text>'
+        f'<path d="M700 {table:g}H976" stroke="{t.comment}" stroke-width="2" stroke-linecap="round"/>'
+        f'<path d="M{left:g} {table - 13:g}V{table - 2:g}H{right:g}V{table - 13:g}" fill="none" stroke="{t.fg_dim}" stroke-width="2" stroke-linejoin="round"/>'
+        f'<text class="m" x="{(left + right) / 2:g}" y="{table + 15:g}" text-anchor="middle">BIN</text>'
+        f'<text class="m" x="{base_x:g}" y="{table + 15:g}" text-anchor="middle">Dobot Magician</text>'
     )
-    gripper = (
-        f'<path d="M{bx + l1 + l2 - 4} {by - 7} h10 v14 h-10" fill="none" stroke="{t.cyan}" stroke-width="3" stroke-linejoin="round"/>'
-    )
-    arm = (
-        f'<circle cx="{bx}" cy="{by}" r="22" fill="{t.bg_dark}" stroke="{t.blue}" stroke-width="2"/>'
-        f'<g class="j1"><line x1="{bx}" y1="{by}" x2="{bx + l1}" y2="{by}" stroke="{t.comment}" stroke-width="14" stroke-linecap="round"/>'
-        f'<g class="j2"><line x1="{bx + l1}" y1="{by}" x2="{bx + l1 + l2 - 4}" y2="{by}" stroke="{t.blue}" stroke-width="9" stroke-linecap="round"/>'
-        f'{gripper}<circle cx="{bx + l1}" cy="{by}" r="7" fill="{t.bg_dark}" stroke="{t.blue}" stroke-width="2"/></g>'
-        f'<circle cx="{bx}" cy="{by}" r="8" fill="{t.blue}"/></g>'
-        f'<text class="m" x="{bx}" y="{by + 38}" text-anchor="middle">J1 · J2</text>'
-    )
+    arm = magician_svg(t, base_x, shoulder_y, scale)
 
     weekdays = "".join(
         f'<text class="m" x="24" y="{y0 + d * step + 10}">{name}</text>' for d, name in ((1, "Mon"), (3, "Wed"), (5, "Fri"))
     )
-    footer_y = y0 + 7 * step + 62
+    footer_y = 256
     all_days = [d for wk in weeks for d in wk["contributionDays"]]
     best = max(all_days, key=lambda d: d["contributionCount"], default=None)
     summary = f"{calendar['totalContributions']} contributions in the last year"
@@ -634,7 +701,7 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
         (user["pullRequests"]["totalCount"], "pull requests", t.yellow),
         (sum(r["stargazerCount"] for r in user["repositories"]["nodes"]), "stars", t.orange),
     ]
-    rule_y, row_y = footer_y + 20, footer_y + 54
+    rule_y, row_y = footer_y + 24, footer_y + 58
     col = (width - 48) / len(stats)
     figures = [f'<rect x="24" y="{rule_y}" width="{width - 48}" height="1" fill="{t.line}"/>']
     for i, (value, label, color) in enumerate(stats):
@@ -655,7 +722,7 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
     )
     body = "\n".join(
         [
-            *months, weekdays, *groups, tray, *carried, arm,
+            *months, weekdays, *groups, tray, arm, *carried,
             f'<text class="s" x="24" y="{footer_y}">{escape(summary)}</text>',
             legend,
             *figures,
@@ -670,7 +737,7 @@ def heatmap_card(user: dict, t: Theme, today: date) -> str:
     picked_txt = ", ".join(f"{day['date']} ({day['contributionCount']})" for _, _, day in picks)
     desc = (
         summary.replace("  ·  ", ", ") + ". " + ", ".join(f"{label}: {value}" for value, label, _ in stats) + "."
-        + (f" A robot arm animation picks the busiest recent days: {picked_txt}." if picks else "")
+        + (f" An animated Dobot Magician robot arm picks the busiest recent days: {picked_txt}." if picks else "")
     )
     return window(
         t, width, row_y + 40 + 28, f"{PROMPT_HOST}: ~/contributions", f"Contributions of {user['login']}",

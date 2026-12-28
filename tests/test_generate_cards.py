@@ -160,11 +160,15 @@ class CommitTests(unittest.TestCase):
         self.assertEqual(status["days"], [False, False, False, True, False, False, True])
         self.assertIsNone(gc.now_training([commit("octo", "2026-12-01T00:00:00", "x")], "octo", TODAY))
 
-    def test_arm_ik_round_trips_through_fk(self):
-        for dx, dy in ((-150, -60), (30, -100), (-90, -20)):
-            x, y = gc.arm_fk(*gc.arm_ik(dx, dy, 104, 100), 104, 100)
-            self.assertAlmostEqual(x, dx, places=6)
-            self.assertAlmostEqual(y, dy, places=6)
+    def test_magician_ik_round_trips_through_fk(self):
+        for reach, height in ((165, -30), (200, -110), (260, 40)):
+            x, z = gc.magician_fk(*gc.magician_ik(reach, height))
+            self.assertAlmostEqual(x, reach, places=6)
+            self.assertAlmostEqual(z, height, places=6)
+
+    def test_magician_ik_rejects_poses_the_real_arm_cannot_reach(self):
+        for reach, height in ((330, 0), (70, -60), (300, 120)):
+            self.assertIsNone(gc.magician_ik(reach, height))
 
     def test_detection_summary_and_wrap(self):
         dets = [{"label": "face"}, {"label": "hand"}, {"label": "hand"}]
@@ -207,6 +211,13 @@ class RenderTests(unittest.TestCase):
         labels = [el.text for el in root.iter(f"{SVG_NS}text") if el.get("class") == "fl"]
         self.assertEqual(labels, ["all-time contribs", "current streak", "longest streak", "commits (1y)", "pull requests", "stars"])
         self.assertIn("commits (1y): 42", root.findtext(f"{SVG_NS}desc"))
+
+    def test_heatmap_arm_picks_only_reachable_days(self):
+        svg = gc.heatmap_card(fixture_user(), gc.NIGHT, TODAY)
+        self.assertIn("Dobot Magician", svg)
+        for k in range(4):
+            self.assertIn(f'class="src{k}"', svg)
+            self.assertIn(f'class="c{k}"', svg)
 
     def test_hero_card_without_avatar_or_config_extras(self):
         user = fixture_user()
